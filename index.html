@@ -144,18 +144,9 @@
         <!-- SECTION 1: HERO & VISION -->
         <section id="hero" class="text-center space-y-8 py-0 animate-fade-in relative">
 
-            <!-- Hero Image Slider -->
+            <!-- Hero Image -->
             <div class="relative w-full h-[500px] overflow-hidden mb-12 shadow-2xl bg-gradient-to-br from-slate-800 via-blue-900 to-slate-900">
-                <!-- Loading Placeholder -->
-                <div id="hero-loading" class="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-800 via-blue-900 to-slate-900 z-10">
-                    <div class="text-center">
-                        <div class="inline-block w-16 h-16 border-4 border-white/30 border-t-white rounded-full animate-spin mb-4"></div>
-                        <p class="text-white text-lg font-medium">Loading...</p>
-                    </div>
-                </div>
-
-                <!-- Slides -->
-                <div class="hero-slide absolute inset-0 transition-opacity duration-1000 opacity-0">
+                <div class="hero-slide absolute inset-0">
                     <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="VR Learning" class="w-full h-full object-cover" loading="eager">
                     <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/40 to-transparent"></div>
                     <div class="absolute bottom-12 left-12 text-white text-left">
@@ -164,38 +155,6 @@
                     </div>
                 </div>
 
-                <div class="hero-slide absolute inset-0 opacity-0 transition-opacity duration-1000">
-                    <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Motion Capture" class="w-full h-full object-cover" loading="eager">
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/40 to-transparent"></div>
-                    <div class="absolute bottom-12 left-12 text-white text-left">
-                        <h3 class="text-4xl font-black mb-3">국내 최대 모션캡처 스튜디오</h3>
-                        <p class="text-lg opacity-90">OptiTrack Prime 41 카메라 48대 보유</p>
-                    </div>
-                </div>
-
-                <div class="hero-slide absolute inset-0 opacity-0 transition-opacity duration-1000">
-                    <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="AI Analysis" class="w-full h-full object-cover" loading="eager">
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/40 to-transparent"></div>
-                    <div class="absolute bottom-12 left-12 text-white text-left">
-                        <h3 class="text-4xl font-black mb-3">AI 정밀 동작 분석</h3>
-                        <p class="text-lg opacity-90">VRPE 기술로 실시간 자세 교정</p>
-                    </div>
-                </div>
-
-                <!-- Navigation Arrows -->
-                <button onclick="changeSlide(-1)" class="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-white/20 hover:bg-white/40 backdrop-blur-sm rounded-full flex items-center justify-center text-white transition-all">
-                    <i class="fa-solid fa-chevron-left"></i>
-                </button>
-                <button onclick="changeSlide(1)" class="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-white/20 hover:bg-white/40 backdrop-blur-sm rounded-full flex items-center justify-center text-white transition-all">
-                    <i class="fa-solid fa-chevron-right"></i>
-                </button>
-
-                <!-- Slide Indicators -->
-                <div class="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-3">
-                    <button onclick="goToSlide(0)" class="slide-indicator w-3 h-3 rounded-full bg-white transition-all"></button>
-                    <button onclick="goToSlide(1)" class="slide-indicator w-3 h-3 rounded-full bg-white/40 transition-all"></button>
-                    <button onclick="goToSlide(2)" class="slide-indicator w-3 h-3 rounded-full bg-white/40 transition-all"></button>
-                </div>
             </div>
 
             <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] bg-blue-100 rounded-full blur-3xl opacity-30 -z-10 animate-blob"></div>
@@ -541,119 +500,6 @@
 
     <!-- Script -->
     <script>
-        // Hero Slider
-        let currentSlide = 0;
-        let slideInterval;
-        let heroImagesLoaded = false;
-
-        // 히어로 이미지 프리로드
-        function preloadHeroImages() {
-            const slides = document.querySelectorAll('.hero-slide img');
-            const loadingIndicator = document.getElementById('hero-loading');
-
-            let loadedCount = 0;
-            const totalImages = slides.length;
-
-            // 모든 이미지가 이미 캐시되어 있는지 확인
-            const allCached = Array.from(slides).every(img => img.complete);
-
-            if (allCached) {
-                // 이미 로드됨
-                heroImagesLoaded = true;
-                if (loadingIndicator) loadingIndicator.style.display = 'none';
-                showSlide(0);
-                startSlideInterval(); // 자동 전환 시작
-                return;
-            }
-
-            slides.forEach((img) => {
-                if (img.complete) {
-                    loadedCount++;
-                } else {
-                    img.addEventListener('load', () => {
-                        loadedCount++;
-                        if (loadedCount === totalImages) {
-                            heroImagesLoaded = true;
-                            if (loadingIndicator) {
-                                loadingIndicator.style.opacity = '0';
-                                loadingIndicator.style.transition = 'opacity 0.5s';
-                                setTimeout(() => {
-                                    loadingIndicator.style.display = 'none';
-                                }, 500);
-                            }
-                            showSlide(0);
-                            startSlideInterval(); // 자동 전환 시작
-                        }
-                    });
-                    img.addEventListener('error', () => {
-                        loadedCount++;
-                        if (loadedCount === totalImages) {
-                            heroImagesLoaded = true;
-                            if (loadingIndicator) loadingIndicator.style.display = 'none';
-                            showSlide(0);
-                            startSlideInterval(); // 자동 전환 시작
-                        }
-                    });
-                }
-            });
-
-            // 이미 모두 로드된 경우
-            if (loadedCount === totalImages) {
-                heroImagesLoaded = true;
-                if (loadingIndicator) loadingIndicator.style.display = 'none';
-                showSlide(0);
-                startSlideInterval(); // 자동 전환 시작
-            }
-        }
-
-        // 슬라이드 자동 전환 시작
-        function startSlideInterval() {
-            slideInterval = setInterval(() => {
-                showSlide(currentSlide + 1);
-            }, 5000);
-        }
-
-        function showSlide(index) {
-            if (!heroImagesLoaded) return;
-
-            const slides = document.querySelectorAll('.hero-slide');
-            const indicators = document.querySelectorAll('.slide-indicator');
-
-            // 순환 처리
-            if (index >= slides.length) {
-                currentSlide = 0;
-            } else if (index < 0) {
-                currentSlide = slides.length - 1;
-            } else {
-                currentSlide = index;
-            }
-
-            slides.forEach((slide, i) => {
-                slide.style.opacity = i === currentSlide ? '1' : '0';
-            });
-
-            indicators.forEach((indicator, i) => {
-                indicator.style.backgroundColor = i === currentSlide ? 'white' : 'rgba(255, 255, 255, 0.4)';
-            });
-        }
-
-        function changeSlide(direction) {
-            showSlide(currentSlide + direction);
-            resetSlideInterval();
-        }
-
-        function goToSlide(index) {
-            showSlide(index);
-            resetSlideInterval();
-        }
-
-        function resetSlideInterval() {
-            clearInterval(slideInterval);
-            startSlideInterval();
-        }
-
-        // Solution Image (static - no slider needed)
-
         function scrollToSection(id) {
             const el = document.getElementById(id);
             if (el) {
@@ -863,45 +709,21 @@
             try {
                 console.log('API에서 데이터 로드 시작...');
 
-                // Hero Slides 로드
-
+                // 첫 번째 Hero 슬라이드의 콘텐츠만 표시
                 const heroResponse = await fetchWithTimeout('api.php?type=hero&lang=ko');
                 if (heroResponse.ok) {
                     const heroData = await heroResponse.json();
-                    console.log('Hero Slides 데이터:', heroData);
-                    const heroSlides = document.querySelectorAll('.hero-slide');
+                    const slide = heroData.slides?.[0];
+                    const slideElement = document.querySelector('.hero-slide');
+                    if (slide && slideElement) {
+                        const image = slideElement.querySelector('img');
+                        const title = slideElement.querySelector('h3');
+                        const description = slideElement.querySelector('p');
 
-                    if (heroData.slides && heroData.slides.length > 0) {
-                        heroData.slides.forEach((slide, index) => {
-                            if (heroSlides[index]) {
-                                const slideElement = heroSlides[index];
-
-                                // 이미지 업데이트
-                                if (slide.image_url) {
-                                    const img = slideElement.querySelector('img');
-                                    if (img) {
-                                        img.src = slide.image_url;
-                                        console.log(`Hero 슬라이드 ${index + 1} 이미지 업데이트:`, slide.image_url);
-                                    }
-                                }
-
-                                // 텍스트 업데이트
-                                const titleElement = slideElement.querySelector('h3');
-                                const descElement = slideElement.querySelector('p');
-
-                                if (titleElement && slide.title) {
-                                    titleElement.textContent = slide.title;
-                                }
-
-                                if (descElement && slide.description) {
-                                    descElement.textContent = slide.description;
-                                }
-                            }
-                        });
-                        console.log('Hero Slides 로드 완료');
+                        if (image && slide.image_url) image.src = slide.image_url;
+                        if (title && slide.title) title.textContent = slide.title;
+                        if (description && slide.description) description.textContent = slide.description;
                     }
-                } else {
-                    console.log('Hero Slides 데이터 로드 실패');
                 }
 
 
@@ -991,46 +813,13 @@
 
             } catch (error) {
                 console.error('API 데이터 로드 오류:', error);
-            } finally {
-                // 로딩 스피너 숨기기 (데이터 로드 완료 후)
-                const loadingIndicator = document.getElementById('hero-loading');
-                if (loadingIndicator) {
-                    loadingIndicator.style.opacity = '0';
-                    loadingIndicator.style.transition = 'opacity 0.5s';
-                    setTimeout(() => {
-                        loadingIndicator.style.display = 'none';
-                    }, 500);
-                }
-
-                // 첫 번째 슬라이드 즉시 표시
-                showSlide(0);
-                startSlideInterval();
             }
         }
 
         // 페이지 로드 시 API 데이터 로드
         window.addEventListener('load', () => {
-            preloadHeroImages(); // 히어로 이미지 프리로드
-
-            // 최대 로딩 시간 타임아웃 설정
-            const maxLoadTimeout = setTimeout(() => {
-                console.warn('최대 로딩 시간 초과, 로딩 화면 숨김');
-                const loadingIndicator = document.getElementById('hero-loading');
-                if (loadingIndicator && loadingIndicator.style.display !== 'none') {
-                    loadingIndicator.style.opacity = '0';
-                    loadingIndicator.style.transition = 'opacity 0.5s';
-                    setTimeout(() => {
-                        loadingIndicator.style.display = 'none';
-                    }, 500);
-                    showSlide(0);
-                    startSlideInterval();
-                }
-            }, 8000); // 최대 8초
-
             loadHeroTextAndStats();
-            loadContentFromAPI().finally(() => {
-                clearTimeout(maxLoadTimeout);
-            });
+            loadContentFromAPI();
         });
     </script>
 </body>
