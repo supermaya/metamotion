@@ -6,58 +6,23 @@ RewriteEngine On
 
 # HTTPS 강제 리다이렉션 (SSL 인증서가 있는 경우)
 RewriteCond %{HTTPS} off
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$ [NC,OR]
+RewriteCond %{REMOTE_ADDR} !^(127\.0\.0\.1|::1)$
 RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 # www 제거 (선택사항: www 없이 도메인만 사용)
 # RewriteCond %{HTTP_HOST} ^www\.(.*)$ [NC]
 # RewriteRule ^(.*)$ https://%1/$1 [R=301,L]
 
-# Admin 페이지 리라이트
-RewriteRule ^admin/?$ /admin.html [L]
-
-# SPA 모드: 모든 페이지 요청을 루트로 리다이렉트하고 URL 유지
-# 실제 파일이나 디렉토리가 아닌 경우 index.html로 리라이트
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteCond %{REQUEST_URI} !^/api\.php
-RewriteCond %{REQUEST_URI} !^/auth\.php
-RewriteCond %{REQUEST_URI} !^/upload\.php
-RewriteCond %{REQUEST_URI} !^/uploads/
-RewriteCond %{REQUEST_URI} !^/admin\.html
-RewriteRule ^.*$ /index.html [L,QSA]
+# 실제 문서 URL을 사용하여 하위 경로에서도 상대 링크가 동작하도록 설정
+RewriteRule ^(admin|index(?:_en|_cn)?|info0[12]_(?:kr|en|cn))/?$ $1.html [R=302,L]
 
 # DirectoryIndex 설정 (기본 페이지)
 DirectoryIndex index.html
 
-# 보안 설정
-# config.php 파일 직접 접근 차단
-<Files "config.php">
-    Order Allow,Deny
-    Deny from all
-</Files>
-
-# create_admin.php 파일 직접 접근 차단 (사용 후 삭제 권장)
-<Files "create_admin.php">
-    Order Allow,Deny
-    Deny from all
-</Files>
-
-# test_api.php 파일 직접 접근 차단 (사용 후 삭제 권장)
-<Files "test_api.php">
-    Order Allow,Deny
-    Deny from all
-</Files>
-
-# .htaccess 자체 접근 차단
-<Files ".htaccess">
-    Order Allow,Deny
-    Deny from all
-</Files>
-
-# SQL 파일 접근 차단
-<FilesMatch "\.(sql)$">
-    Order Allow,Deny
-    Deny from all
+# 환경 설정, 운영 스크립트, 진단 파일은 웹에서 접근할 수 없음
+<FilesMatch "(?i)^(?:config\.php|create_admin\.php|(?:test_|debug_|check_).*\.php|direct_db_test\.php|\.env(?:\..*)?|\.ht.*|.*\.sql)$">
+    Require all denied
 </FilesMatch>
 
 # 에러 페이지 설정 (선택사항)

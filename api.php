@@ -41,6 +41,118 @@ function validateLanguage($lang) {
     return in_array($lang, ['ko', 'en', 'cn']) ? $lang : 'ko'; // 기본값은 한국어
 }
 
+const CMS_CARD_SECTIONS = [
+    'avatar' => 'tech_avatar_bg',
+    'content' => 'tech_content_bg',
+    'saas' => 'tech_saas_bg',
+];
+const CMS_FIELDS = [
+    'title_ko', 'title_en', 'title_cn',
+    'description_ko', 'description_en', 'description_cn',
+    'image_url_ko', 'image_url_en', 'image_url_cn',
+];
+const STEPMASTER_FIELDS = ['title_ko', 'title_en', 'title_cn', 'desc_ko', 'desc_en', 'desc_cn'];
+
+function readCmsFields($item, array $columns) {
+    if (!is_array($item)) {
+        return null;
+    }
+    $fields = [];
+    foreach ($columns as $column) {
+        $value = $item[$column] ?? null;
+        if (!is_string($value) || strlen($value) > 65535 ||
+            (strpos($column, 'title_') === 0 && !preg_match('/\A.{0,255}\z/su', $value))) {
+            return null;
+        }
+        $fields[$column] = $value;
+    }
+    return $fields;
+}
+
+function cmsBadRequest($message) {
+    http_response_code(400);
+    echo json_encode(['error' => $message]);
+    exit;
+}
+
+function readCmsCard($card) {
+    $type = $card['type'] ?? null;
+    if (!is_string($type) || !isset(CMS_CARD_SECTIONS[$type])) {
+        cmsBadRequest('올바른 카드 종류가 필요합니다.');
+    }
+    $id = $card['id'] ?? null;
+    if ($id !== null) {
+        if (!is_int($id) && !is_string($id)) {
+            cmsBadRequest('올바른 카드 ID가 필요합니다.');
+        }
+        $id = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false) {
+            cmsBadRequest('올바른 카드 ID가 필요합니다.');
+        }
+    }
+    $fields = readCmsFields($card['item'] ?? null, CMS_FIELDS);
+    if ($fields === null) {
+        cmsBadRequest('카드 데이터를 확인하세요. 제목은 255자까지 입력할 수 있습니다.');
+    }
+    return [$type, $id, $fields];
+}
+
+function upsertCmsSection(PDO $pdo, $key, array $fields) {
+    $latest = $pdo->prepare('SELECT id FROM section_images WHERE section_key = ? ORDER BY id DESC LIMIT 1 FOR UPDATE');
+    $latest->execute([$key]);
+    $id = $latest->fetchColumn();
+    if (!$fields) {
+        return;
+    }
+    if ($id !== false) {
+        $assignments = implode(' = ?, ', array_keys($fields)) . ' = ?';
+        $stmt = $pdo->prepare("UPDATE section_images SET {$assignments} WHERE id = ?");
+        $stmt->execute(array_merge(array_values($fields), [$id]));
+        return;
+    }
+
+    $columns = implode(', ', CMS_FIELDS);
+    $updates = [];
+    $values = [$key];
+    foreach (CMS_FIELDS as $column) {
+        $values[] = $fields[$column] ?? '';
+        if (array_key_exists($column, $fields)) {
+            $updates[] = "{$column} = VALUES({$column})";
+        }
+    }
+    $assignments = implode(', ', $updates);
+    $stmt = $pdo->prepare("INSERT INTO section_images (section_key, {$columns})
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE {$assignments}");
+    $stmt->execute($values);
+}
+
+function saveCmsCard(PDO $pdo, $type, $id, array $fields) {
+    // $type은 readCmsCard에서 고정된 세 종류로 검증된다.
+    $table = $type . '_slides';
+    $firstId = $pdo->query("SELECT id FROM {$table} ORDER BY slide_order, id LIMIT 1 FOR UPDATE")->fetchColumn();
+    if (($firstId === false ? null : (int) $firstId) !== $id) {
+        throw new DomainException('카드가 변경되었습니다. 새로고침 후 다시 시도하세요.');
+    }
+    $values = array_values($fields);
+    if ($id === null) {
+        $columns = implode(', ', CMS_FIELDS);
+        $stmt = $pdo->prepare("INSERT INTO {$table} (slide_order, {$columns}) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    } else {
+        $assignments = implode(' = ?, ', CMS_FIELDS) . ' = ?';
+        $stmt = $pdo->prepare("UPDATE {$table} SET {$assignments} WHERE id = ?");
+        $values[] = $id;
+    }
+    $stmt->execute($values);
+}
+
+function insertCmsSlideList(PDO $pdo, $table, array $slides) {
+    $columns = implode(', ', CMS_FIELDS);
+    $stmt = $pdo->prepare("INSERT INTO {$table} (slide_order, {$columns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    foreach ($slides as $i => $slide) {
+        $stmt->execute(array_merge([$i + 1], array_values($slide)));
+    }
+}
+
 $method = $_SERVER['REQUEST_METHOD'];
 $type = $_GET['type'] ?? '';
 $action = $_GET['action'] ?? '';
@@ -48,6 +160,98 @@ $lang = validateLanguage($_GET['lang'] ?? 'ko');
 
 try {
     $pdo = getDBConnection();
+
+    if ($method === 'POST' && $action === 'save_item' && is_string($type) && isset(CMS_CARD_SECTIONS[$type])) {
+        checkAuth();
+        $data = json_decode(file_get_contents('php://input'), true);
+        [$cardType, $id, $fields] = readCmsCard([
+            'type' => $type,
+            'id' => $data['id'] ?? null,
+            'item' => $data['item'] ?? null,
+        ]);
+        $publish = $data['publish'] ?? null;
+        $textColumns = array_slice(CMS_FIELDS, 0, 6);
+        if (!is_array($publish)) {
+            cmsBadRequest('공개할 카드 필드를 확인하세요.');
+        }
+        $publishedFields = [];
+        foreach ($publish as $column) {
+            if (!in_array($column, $textColumns, true)) {
+                cmsBadRequest('공개할 카드 필드를 확인하세요.');
+            }
+            $publishedFields[$column] = $fields[$column];
+        }
+
+        $pdo->beginTransaction();
+        try {
+            upsertCmsSection($pdo, CMS_CARD_SECTIONS[$cardType], $publishedFields);
+            saveCmsCard($pdo, $cardType, $id, $fields);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+        echo json_encode(['success' => true]);
+        exit;
+    }
+
+    if ($method === 'POST' && $type === 'sections' && $action === 'save_all') {
+        checkAuth();
+        $data = json_decode(file_get_contents('php://input'), true);
+        $sectionItems = $data['sections'] ?? null;
+        $solutionItems = $data['solutions'] ?? null;
+        $cardItems = $data['cards'] ?? null;
+        if (!is_array($sectionItems) || !$sectionItems || !is_array($solutionItems) || !$solutionItems || !is_array($cardItems)) {
+            cmsBadRequest('섹션과 슬라이드 데이터를 확인하세요.');
+        }
+        $sections = [];
+        foreach ($sectionItems as $section) {
+            $key = $section['section_key'] ?? null;
+            $fields = readCmsFields($section, CMS_FIELDS);
+            if (!is_string($key) || $key === '' || $fields === null) {
+                cmsBadRequest('섹션 데이터를 확인하세요. 제목은 255자까지 입력할 수 있습니다.');
+            }
+            $sections[$key] = $fields;
+        }
+        $solutions = [];
+        foreach ($solutionItems as $slide) {
+            $fields = readCmsFields($slide, CMS_FIELDS);
+            if ($fields === null) {
+                cmsBadRequest('STEP MASTER 슬라이드 데이터를 확인하세요. 제목은 255자까지 입력할 수 있습니다.');
+            }
+            $solutions[] = $fields;
+        }
+        $cards = [];
+        foreach ($cardItems as $card) {
+            [$cardType, $id, $fields] = readCmsCard($card);
+            if (isset($cards[$cardType]) || !isset($sections[CMS_CARD_SECTIONS[$cardType]])) {
+                cmsBadRequest('저장할 카드와 해당 섹션을 확인하세요.');
+            }
+            $cards[$cardType] = [$id, $fields];
+        }
+
+        $pdo->beginTransaction();
+        try {
+            foreach ($sections as $key => $fields) {
+                upsertCmsSection($pdo, $key, $fields);
+            }
+            $pdo->exec('DELETE FROM solution_slides');
+            insertCmsSlideList($pdo, 'solution_slides', $solutions);
+            foreach ($cards as $cardType => [$id, $fields]) {
+                saveCmsCard($pdo, $cardType, $id, $fields);
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+        echo json_encode(['success' => true]);
+        exit;
+    }
 
     // ── 갤러리 이미지 목록 ──────────────────────────────────────────
     if ($method === 'GET' && $type === 'gallery') {
@@ -533,65 +737,36 @@ try {
     }
 
 
-    // Section Images 저장 (인증 필요) - 양쪽 언어
+    // Section Images 저장 (인증 필요)
     if ($method === 'POST' && $type === 'sections' && $action === 'save') {
         checkAuth();
 
         $data = json_decode(file_get_contents('php://input'), true);
         $sections = $data['sections'] ?? [];
-
-        if (empty($sections)) {
-            http_response_code(400);
-            echo json_encode(['error' => '섹션 데이터가 없습니다.']);
-            exit;
+        if (!is_array($sections) || !$sections) {
+            cmsBadRequest('섹션 데이터가 없습니다.');
         }
 
         $pdo->beginTransaction();
-
         try {
-            $stmt = $pdo->prepare("
-                INSERT INTO section_images (
-                    section_key,
-                    title_ko, title_en, title_cn,
-                    description_ko, description_en, description_cn,
-                    image_url_ko, image_url_en, image_url_cn
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE
-                    title_ko = VALUES(title_ko),
-                    title_en = VALUES(title_en),
-                    title_cn = VALUES(title_cn),
-                    description_ko = VALUES(description_ko),
-                    description_en = VALUES(description_en),
-                    description_cn = VALUES(description_cn),
-                    image_url_ko = VALUES(image_url_ko),
-                    image_url_en = VALUES(image_url_en),
-                    image_url_cn = VALUES(image_url_cn)
-            ");
-
             foreach ($sections as $section) {
-                $stmt->execute([
-                    $section['section_key'] ?? '',
-                    $section['title_ko'] ?? '',
-                    $section['title_en'] ?? '',
-                    $section['title_cn'] ?? '',
-                    $section['description_ko'] ?? '',
-                    $section['description_en'] ?? '',
-                    $section['description_cn'] ?? '',
-                    $section['image_url_ko'] ?? '',
-                    $section['image_url_en'] ?? '',
-                    $section['image_url_cn'] ?? ''
-                ]);
+                $fields = [];
+                foreach (CMS_FIELDS as $column) {
+                    $fields[$column] = $section[$column] ?? '';
+                }
+                upsertCmsSection($pdo, $section['section_key'] ?? '', $fields);
             }
-
             $pdo->commit();
             echo json_encode(['success' => true, 'message' => '섹션 이미지가 저장되었습니다.']);
-        } catch (Exception $e) {
-            $pdo->rollBack();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             throw $e;
         }
         exit;
     }
+
 
     // 관리자용 - 모든 언어 데이터 가져오기
     if ($method === 'GET' && $type === 'hero_admin') {
@@ -612,19 +787,9 @@ try {
 
     if ($method === 'GET' && $type === 'sections_admin') {
         checkAuth();
-        // 필수 섹션이 DB에 없으면 자동 초기화
-        $required_keys = ['infra_mocap','infra_photo','infra_tech',
-                          'tech_bigdata_bg','tech_ai_bg','tech_vrpe_bg',
-                          'tech_avatar_bg','tech_content_bg','tech_saas_bg'];
-        $init_stmt = $pdo->prepare("
-            INSERT IGNORE INTO section_images (section_key, title_ko, title_en, title_cn,
-                description_ko, description_en, description_cn,
-                image_url_ko, image_url_en, image_url_cn)
-            VALUES (?, '', '', '', '', '', '', '', '', '')
-        ");
-        foreach ($required_keys as $key) { $init_stmt->execute([$key]); }
-
-        $stmt = $pdo->query("SELECT * FROM section_images ORDER BY section_key ASC");
+        $stmt = $pdo->query("SELECT s.* FROM section_images s INNER JOIN (
+            SELECT section_key, MAX(id) AS id FROM section_images GROUP BY section_key
+        ) latest ON s.id = latest.id ORDER BY s.section_key ASC");
         $sections = $stmt->fetchAll(PDO::FETCH_ASSOC);
         echo json_encode(['sections' => $sections]);
         exit;
@@ -632,7 +797,7 @@ try {
 
     if ($method === 'GET' && $type === 'avatar_admin') {
         checkAuth();
-        $stmt = $pdo->query("SELECT * FROM avatar_slides ORDER BY slide_order ASC");
+        $stmt = $pdo->query("SELECT * FROM avatar_slides ORDER BY slide_order ASC, id ASC");
         $slides = $stmt->fetchAll();
         echo json_encode(['slides' => $slides]);
         exit;
@@ -640,7 +805,7 @@ try {
 
     if ($method === 'GET' && $type === 'content_admin') {
         checkAuth();
-        $stmt = $pdo->query("SELECT * FROM content_slides ORDER BY slide_order ASC");
+        $stmt = $pdo->query("SELECT * FROM content_slides ORDER BY slide_order ASC, id ASC");
         $slides = $stmt->fetchAll();
         echo json_encode(['slides' => $slides]);
         exit;
@@ -648,7 +813,7 @@ try {
 
     if ($method === 'GET' && $type === 'saas_admin') {
         checkAuth();
-        $stmt = $pdo->query("SELECT * FROM saas_slides ORDER BY slide_order ASC");
+        $stmt = $pdo->query("SELECT * FROM saas_slides ORDER BY slide_order ASC, id ASC");
         $slides = $stmt->fetchAll();
         echo json_encode(['slides' => $slides]);
         exit;
@@ -671,15 +836,32 @@ try {
     if ($method === 'POST' && $type === 'stepmaster_features' && $action === 'save') {
         checkAuth();
         $data = json_decode(file_get_contents('php://input'), true);
-        $features = $data['features'] ?? [];
-        $pdo->exec("DELETE FROM stepmaster_features");
-        $stmt = $pdo->prepare("INSERT INTO stepmaster_features (feat_order,title_ko,title_en,title_cn,desc_ko,desc_en,desc_cn) VALUES (?,?,?,?,?,?,?)");
-        foreach ($features as $i => $f) {
-            $stmt->execute([
-                $i + 1,
-                $f['title_ko'] ?? '', $f['title_en'] ?? '', $f['title_cn'] ?? '',
-                $f['desc_ko']   ?? '', $f['desc_en']   ?? '', $f['desc_cn']   ?? ''
-            ]);
+        $features = $data['features'] ?? null;
+        if (!is_array($features) || !$features || array_values($features) !== $features) {
+            cmsBadRequest('저장할 STEP MASTER 특징 목록이 필요합니다.');
+        }
+        $rows = [];
+        foreach ($features as $i => $feature) {
+            $fields = readCmsFields($feature, STEPMASTER_FIELDS);
+            if ($fields === null) {
+                cmsBadRequest('STEP MASTER 특징을 확인하세요. 제목은 255자까지 입력할 수 있습니다.');
+            }
+            $rows[] = array_merge([$i + 1], array_values($fields));
+        }
+
+        $pdo->beginTransaction();
+        try {
+            $stmt = $pdo->prepare("INSERT INTO stepmaster_features (feat_order,title_ko,title_en,title_cn,desc_ko,desc_en,desc_cn) VALUES (?,?,?,?,?,?,?)");
+            $pdo->exec("DELETE FROM stepmaster_features");
+            foreach ($rows as $row) {
+                $stmt->execute($row);
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
         }
         echo json_encode(['success' => true]);
         exit;
@@ -777,6 +959,9 @@ try {
     echo json_encode(['error' => 'Invalid request']);
 
 
+} catch (DomainException $e) {
+    http_response_code(409);
+    echo json_encode(['error' => $e->getMessage()]);
 } catch (Exception $e) {
     http_response_code(500);
     echo json_encode(['error' => 'Server error: ' . $e->getMessage()]);

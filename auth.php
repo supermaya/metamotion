@@ -1,5 +1,5 @@
 <?php
-require_once 'config.php';
+require_once __DIR__ . '/config.php';
 
 // CORS 헤더 설정
 header('Content-Type: application/json; charset=utf-8');
@@ -33,7 +33,7 @@ if ($method === 'POST' && $action === 'login') {
     $email = $data['email'] ?? '';
     $password = $data['password'] ?? '';
 
-    if (empty($email) || empty($password)) {
+    if (!is_string($email) || !is_string($password) || $email === '' || $password === '') {
         http_response_code(400);
         echo json_encode(['error' => '이메일과 비밀번호를 입력하세요.']);
         exit;
@@ -46,6 +46,9 @@ if ($method === 'POST' && $action === 'login') {
         $user = $stmt->fetch();
 
         if ($user && password_verify($password, $user['password_hash'])) {
+            if (!session_regenerate_id(true)) {
+                throw new RuntimeException('Could not renew the session ID.');
+            }
             $_SESSION['admin_id'] = $user['id'];
             $_SESSION['admin_email'] = $user['email'];
 
@@ -80,46 +83,6 @@ if ($method === 'GET' && $action === 'check') {
         ]);
     } else {
         echo json_encode(['authenticated' => false]);
-    }
-    exit;
-}
-
-// 관리자 계정 생성 (초기 설정용)
-if ($method === 'POST' && $action === 'create_admin') {
-    $data = json_decode(file_get_contents('php://input'), true);
-    $email = $data['email'] ?? '';
-    $password = $data['password'] ?? '';
-
-    if (empty($email) || empty($password)) {
-        http_response_code(400);
-        echo json_encode(['error' => '이메일과 비밀번호를 입력하세요.']);
-        exit;
-    }
-
-    try {
-        $pdo = getDBConnection();
-
-        // 이미 존재하는지 확인
-        $stmt = $pdo->prepare("SELECT id FROM admin_users WHERE email = ?");
-        $stmt->execute([$email]);
-        if ($stmt->fetch()) {
-            http_response_code(400);
-            echo json_encode(['error' => '이미 존재하는 이메일입니다.']);
-            exit;
-        }
-
-        // 새 관리자 생성
-        $password_hash = password_hash($password, PASSWORD_DEFAULT);
-        $stmt = $pdo->prepare("INSERT INTO admin_users (email, password_hash) VALUES (?, ?)");
-        $stmt->execute([$email, $password_hash]);
-
-        echo json_encode([
-            'success' => true,
-            'message' => '관리자 계정이 생성되었습니다.'
-        ]);
-    } catch (Exception $e) {
-        http_response_code(500);
-        echo json_encode(['error' => '계정 생성 중 오류가 발생했습니다.']);
     }
     exit;
 }

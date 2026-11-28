@@ -89,7 +89,7 @@ metamotion/
 │   ├── api.php             # 메인 REST API (593줄)
 │   ├── auth.php            # 인증 API (로그인/로그아웃/세션)
 │   ├── upload.php          # 이미지 업로드 처리
-│   ├── create_admin.php    # 관리자 계정 초기 생성
+│   ├── create_admin.php    # 관리자 계정 생성·비밀번호 변경 (CLI 전용)
 │   ├── reset_password.php  # 비밀번호 초기화 (임시)
 │   ├── direct_db_test.php  # DB 연결 테스트
 │   └── test_api.php / test_api_cn.php  # API 테스트
@@ -232,7 +232,6 @@ REST API 방식으로 동작하며 `?type=&action=&lang=` 쿼리 파라미터 �
 | `auth.php?action=login` | POST | 로그인 (이메일 + 비밀번호) |
 | `auth.php?action=logout` | POST | 로그아웃 |
 | `auth.php?action=check` | GET | 세션 확인 |
-| `auth.php?action=create_admin` | POST | 신규 관리자 생성 |
 
 ---
 
@@ -316,7 +315,7 @@ REST API 방식으로 동작하며 `?type=&action=&lang=` 쿼리 파라미터 �
 - [ ] `config.php` DB 자격증명 확인
 - [ ] `uploads/` 디렉토리 권한 `755` 설정
 - [ ] `.env.local` 파일 업로드 제외
-- [ ] `reset_password.php` / `create_admin.php` / `test_api*.php` 삭제
+- [ ] `create_admin.php` 및 진단 도구를 웹 공개 디렉토리 밖에 보관
 - [ ] `.htaccess` HTTPS 리다이렉트 활성화 확인
 - [ ] 모든 SQL 마이그레이션 phpMyAdmin에서 실행 완료
 - [ ] 관리자 계정 비밀번호 기본값에서 변경

@@ -62,7 +62,7 @@
     <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center">
-                <a href="index" class="text-xl font-black tracking-tighter text-slate-900 cursor-pointer flex items-center gap-2">
+                <a href="index.html" class="text-xl font-black tracking-tighter text-slate-900 cursor-pointer flex items-center gap-2">
                     <i class="fa-solid fa-cube text-blue-600"></i>
                     <span>META<span class="text-blue-600">MOTION</span></span>
                 </a>
@@ -274,9 +274,14 @@
         let solutionSlidesData = [];
         let stepMasterFeaturesData = [];
 
-        let avatarSlidesData = [];
-        let contentSlidesData = [];
-        let saasSlidesData = [];
+        const cmsCardData = {};
+        const cmsCardMetadata = {
+            avatar: { key: 'tech_avatar_bg', label: 'Avatar', heading: '실감아바타생성 이미지', color: 'purple', icon: 'user-astronaut' },
+            content: { key: 'tech_content_bg', label: 'Content', heading: '콘텐츠자산화 이미지', color: 'green', icon: 'box-archive' },
+            saas: { key: 'tech_saas_bg', label: 'SaaS', heading: 'SaaS&API솔루션 이미지', color: 'blue', icon: 'cloud' }
+        };
+        const cmsFields = { title: 'title', desc: 'description', img: 'image_url' };
+        const cmsLanguages = ['ko', 'en', 'cn'];
         let sectionImagesData = [];
 
         // 페이지 로드 시 인증 확인
@@ -422,23 +427,32 @@
                 try {
                     const smRes = await fetch('api.php?type=stepmaster_features_admin', {cache:'no-store', headers:{'Pragma':'no-cache','Cache-Control':'no-cache'}});
                     const smData = await smRes.json();
-                    stepMasterFeaturesData = (smData.features || []).map(f => ({
+                    if (!smRes.ok || !Array.isArray(smData.features)) {
+                        throw new Error(smData.error || 'STEP MASTER 특징을 불러올 수 없습니다.');
+                    }
+                    stepMasterFeaturesData = smData.features.map(f => ({
                         title_ko: f.title_ko || '', title_en: f.title_en || '', title_cn: f.title_cn || '',
                         desc_ko:  f.desc_ko  || '', desc_en:  f.desc_en  || '', desc_cn:  f.desc_cn  || ''
                     }));
-                } catch(e) { console.warn('stepmaster_features 로드 실패:', e); }
-                if (stepMasterFeaturesData.length === 0) {
-                    stepMasterFeaturesData = [
-                        {title_ko:'초실감형 3D 레슨', title_en:'Ultra-Realistic 3D Lessons', title_cn:'超真实3D课程', desc_ko:'디지털 트윈 강사를 360도로 돌려보며, 현장감 있는 몰입 학습을 제공합니다.', desc_en:'Rotate digital twin instructors 360 degrees for immersive, realistic learning.', desc_cn:'360度旋转数字孪生讲师，提供身临其境的沉浸式学习体验。'},
-                        {title_ko:'AI 정밀 코칭 (VRPE)', title_en:'AI Precision Coaching (VRPE)', title_cn:'AI精准教练(VRPE)', desc_ko:'HPE 기술로 사용자의 관절을 추적, 전문가 동작과의 유사도를 정밀 분석합니다.', desc_en:'HPE technology tracks your joints and precisely analyzes similarity to expert movements.', desc_cn:'利用HPE技术追踪用户关节，精准分析与专家动作的相似度。'},
-                        {title_ko:'게이미피케이션', title_en:'Gamification', title_cn:'游戏化', desc_ko:'랭킹 경쟁, 업적 달성, 보상 시스템을 통해 훈련을 게임처럼 즐겁게 지속합니다.', desc_en:'Ranking, achievement, and reward systems make training as fun as a game.', desc_cn:'通过排名竞争、成就达成、奖励系统，让训练像游戏一样持续进行。'}
-                    ];
+                    if (stepMasterFeaturesData.length === 0) {
+                        stepMasterFeaturesData = [
+                            {title_ko:'초실감형 3D 레슨', title_en:'Ultra-Realistic 3D Lessons', title_cn:'超真实3D课程', desc_ko:'디지털 트윈 강사를 360도로 돌려보며, 현장감 있는 몰입 학습을 제공합니다.', desc_en:'Rotate digital twin instructors 360 degrees for immersive, realistic learning.', desc_cn:'360度旋转数字孪生讲师，提供身临其境的沉浸式学习体验。'},
+                            {title_ko:'AI 정밀 코칭 (VRPE)', title_en:'AI Precision Coaching (VRPE)', title_cn:'AI精准教练(VRPE)', desc_ko:'HPE 기술로 사용자의 관절을 추적, 전문가 동작과의 유사도를 정밀 분석합니다.', desc_en:'HPE technology tracks your joints and precisely analyzes similarity to expert movements.', desc_cn:'利用HPE技术追踪用户关节，精准分析与专家动作的相似度。'},
+                            {title_ko:'게이미피케이션', title_en:'Gamification', title_cn:'游戏化', desc_ko:'랭킹 경쟁, 업적 달성, 보상 시스템을 통해 훈련을 게임처럼 즐겁게 지속합니다.', desc_en:'Ranking, achievement, and reward systems make training as fun as a game.', desc_cn:'通过排名竞争、成就达成、奖励系统，让训练像游戏一样持续进行。'}
+                        ];
+                    }
+                } catch(e) {
+                    stepMasterFeaturesData = [];
+                    console.warn('stepmaster_features 로드 실패:', e);
                 }
                 renderStepMasterFeatures();
 
                 // Solution Image 로드 - 다국어 버전
                 const solutionResponse = await fetch('api.php?type=solution_admin', {cache:'no-store', headers:{'Pragma':'no-cache','Cache-Control':'no-cache'}});
                 const solutionData = await solutionResponse.json();
+                if (!solutionResponse.ok || !Array.isArray(solutionData.slides)) {
+                    throw new Error(solutionData.error || 'STEP MASTER 슬라이드를 불러올 수 없습니다.');
+                }
                 console.log('Solution Image 데이터:', solutionData);
                 solutionSlidesData = (solutionData.slides || []).map(slide => ({
                     title_ko: slide.title_ko || '',
@@ -464,114 +478,24 @@
                 console.log('Solution Image 로드 완료, 개수:', solutionSlidesData.length);
                 renderSolutionSlides();
 
-                // Avatar Image 로드 - 다국어 버전 (하나만 관리)
-                const avatarResponse = await fetch('api.php?type=avatar_admin', {cache:'no-store', headers:{'Pragma':'no-cache','Cache-Control':'no-cache'}});
-                const avatarData = await avatarResponse.json();
-                console.log('Avatar Image 데이터:', avatarData);
-                const avatarSlides = avatarData.slides || [];
-
-                // 첫 번째 항목만 사용, 없으면 빈 객체
-                if (avatarSlides.length > 0) {
-                    const slide = avatarSlides[0];
-                    avatarSlidesData = [{
-                        title_ko: slide.title_ko || '',
-                        title_en: slide.title_en || '',
-                        title_cn: slide.title_cn || '',
-                        description_ko: slide.description_ko || '',
-                        description_en: slide.description_en || '',
-                        description_cn: slide.description_cn || '',
-                        image_url_ko: slide.image_url_ko || '',
-                        image_url_en: slide.image_url_en || '',
-                        image_url_cn: slide.image_url_cn || ''
-                    }];
-                } else {
-                    avatarSlidesData = [{
-                        title_ko: '',
-                        title_en: '',
-                        title_cn: '',
-                        description_ko: '',
-                        description_en: '',
-                        description_cn: '',
-                        image_url_ko: '',
-                        image_url_en: '',
-                        image_url_cn: ''
-                    }];
+                // 각 기술 분류의 첫 항목을 편집할 때 원래 행 ID를 보존한다.
+                const cardData = {};
+                for (const [type, { label }] of Object.entries(cmsCardMetadata)) {
+                    const response = await fetch(`api.php?type=${type}_admin`, { cache: 'no-store' });
+                    const data = await response.json();
+                    if (!response.ok || !Array.isArray(data.slides)) {
+                        throw new Error(data.error || `${label} 데이터를 불러올 수 없습니다.`);
+                    }
+                    cardData[type] = data.slides[0] || emptySlide();
                 }
-                console.log('Avatar Image 로드 완료');
-
-                // Content Image 로드 - 다국어 버전 (하나만 관리)
-                const contentResponse = await fetch('api.php?type=content_admin', {cache:'no-store', headers:{'Pragma':'no-cache','Cache-Control':'no-cache'}});
-                const contentData = await contentResponse.json();
-                console.log('Content Image 데이터:', contentData);
-                const contentSlides = contentData.slides || [];
-
-                // 첫 번째 항목만 사용, 없으면 빈 객체
-                if (contentSlides.length > 0) {
-                    const slide = contentSlides[0];
-                    contentSlidesData = [{
-                        title_ko: slide.title_ko || '',
-                        title_en: slide.title_en || '',
-                        title_cn: slide.title_cn || '',
-                        description_ko: slide.description_ko || '',
-                        description_en: slide.description_en || '',
-                        description_cn: slide.description_cn || '',
-                        image_url_ko: slide.image_url_ko || '',
-                        image_url_en: slide.image_url_en || '',
-                        image_url_cn: slide.image_url_cn || ''
-                    }];
-                } else {
-                    contentSlidesData = [{
-                        title_ko: '',
-                        title_en: '',
-                        title_cn: '',
-                        description_ko: '',
-                        description_en: '',
-                        description_cn: '',
-                        image_url_ko: '',
-                        image_url_en: '',
-                        image_url_cn: ''
-                    }];
-                }
-                console.log('Content Image 로드 완료');
-
-                // SaaS Image 로드 - 다국어 버전 (하나만 관리)
-                const saasResponse = await fetch('api.php?type=saas_admin', {cache:'no-store', headers:{'Pragma':'no-cache','Cache-Control':'no-cache'}});
-                const saasData = await saasResponse.json();
-                console.log('SaaS Image 데이터:', saasData);
-                const saasSlides = saasData.slides || [];
-
-                // 첫 번째 항목만 사용, 없으면 빈 객체
-                if (saasSlides.length > 0) {
-                    const slide = saasSlides[0];
-                    saasSlidesData = [{
-                        title_ko: slide.title_ko || '',
-                        title_en: slide.title_en || '',
-                        title_cn: slide.title_cn || '',
-                        description_ko: slide.description_ko || '',
-                        description_en: slide.description_en || '',
-                        description_cn: slide.description_cn || '',
-                        image_url_ko: slide.image_url_ko || '',
-                        image_url_en: slide.image_url_en || '',
-                        image_url_cn: slide.image_url_cn || ''
-                    }];
-                } else {
-                    saasSlidesData = [{
-                        title_ko: '',
-                        title_en: '',
-                        title_cn: '',
-                        description_ko: '',
-                        description_en: '',
-                        description_cn: '',
-                        image_url_ko: '',
-                        image_url_en: '',
-                        image_url_cn: ''
-                    }];
-                }
-                console.log('SaaS Image 로드 완료');
 
                 // Section Images 로드 - 다국어 버전
                 const sectionsResponse = await fetch('api.php?type=sections_admin', {cache:'no-store', headers:{'Pragma':'no-cache','Cache-Control':'no-cache'}});
                 const sectionsData = await sectionsResponse.json();
+                if (!sectionsResponse.ok || !Array.isArray(sectionsData.sections)) {
+                    throw new Error(sectionsData.error || '섹션 데이터를 불러올 수 없습니다.');
+                }
+                Object.assign(cmsCardData, cardData);
                 console.log('Section Images 데이터:', sectionsData);
                 sectionImagesData = (sectionsData.sections || []).map(section => ({
                     section_key: section.section_key,
@@ -593,20 +517,19 @@
                     'tech_bigdata_bg', 'tech_ai_bg', 'tech_vrpe_bg',
                     'tech_avatar_bg', 'tech_content_bg', 'tech_saas_bg'
                 ];
-                const dbMap = {};
-                sectionImagesData.forEach(s => { dbMap[s.section_key] = s; });
-                sectionImagesData = REQUIRED_SECTIONS.map(key => dbMap[key] || {
+                const dbMap = new Map(sectionImagesData.map(section => [section.section_key, section]));
+                sectionImagesData = REQUIRED_SECTIONS.map(key => dbMap.get(key) || {
                     section_key: key,
                     title_ko: '', title_en: '', title_cn: '',
                     description_ko: '', description_en: '', description_cn: '',
                     image_url_ko: '', image_url_en: '', image_url_cn: ''
                 });
                 // DB에 없는 섹션 키도 뒤에 추가 (사용자 정의 섹션)
-                Object.keys(dbMap).forEach(key => {
+                for (const [key, section] of dbMap) {
                     if (!REQUIRED_SECTIONS.includes(key)) {
-                        sectionImagesData.push(dbMap[key]);
+                        sectionImagesData.push(section);
                     }
-                });
+                }
                 console.log('Section Images 렌더링 시작, 개수:', sectionImagesData.length);
                 renderSectionImages();
 
@@ -621,6 +544,10 @@
         function renderStepMasterFeatures() {
             const container = document.getElementById('stepmaster-features-container');
             if (!container) return;
+            if (!stepMasterFeaturesData.length) {
+                container.textContent = 'STEP MASTER 특징을 불러올 수 없습니다. 새로고침 후 다시 시도하세요.';
+                return;
+            }
             container.innerHTML = stepMasterFeaturesData.map((f, i) => `
                 <div class="bg-orange-50/50 p-6 rounded-xl border border-orange-100">
                     <h3 class="text-lg font-bold text-orange-700 mb-4 flex items-center gap-2">
@@ -631,17 +558,17 @@
                         <div>
                             <p class="text-xs font-bold text-slate-500 uppercase mb-2">제목</p>
                             <div class="grid md:grid-cols-3 gap-3">
-                                <div><label class="text-xs text-slate-500 mb-1 block">🇰🇷 한국어</label><input type="text" id="sm-title-ko-${i}" value="${f.title_ko}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"></div>
-                                <div><label class="text-xs text-slate-500 mb-1 block">🇺🇸 English</label><input type="text" id="sm-title-en-${i}" value="${f.title_en}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"></div>
-                                <div><label class="text-xs text-slate-500 mb-1 block">🇨🇳 中文</label><input type="text" id="sm-title-cn-${i}" value="${f.title_cn}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"></div>
+                                <div><label class="text-xs text-slate-500 mb-1 block">🇰🇷 한국어</label><input type="text" id="sm-title-ko-${i}" value="${escAttr(f.title_ko)}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"></div>
+                                <div><label class="text-xs text-slate-500 mb-1 block">🇺🇸 English</label><input type="text" id="sm-title-en-${i}" value="${escAttr(f.title_en)}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"></div>
+                                <div><label class="text-xs text-slate-500 mb-1 block">🇨🇳 中文</label><input type="text" id="sm-title-cn-${i}" value="${escAttr(f.title_cn)}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"></div>
                             </div>
                         </div>
                         <div>
                             <p class="text-xs font-bold text-slate-500 uppercase mb-2">설명</p>
                             <div class="grid md:grid-cols-3 gap-3">
-                                <div><label class="text-xs text-slate-500 mb-1 block">🇰🇷 한국어</label><textarea id="sm-desc-ko-${i}" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400">${f.desc_ko}</textarea></div>
-                                <div><label class="text-xs text-slate-500 mb-1 block">🇺🇸 English</label><textarea id="sm-desc-en-${i}" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400">${f.desc_en}</textarea></div>
-                                <div><label class="text-xs text-slate-500 mb-1 block">🇨🇳 中文</label><textarea id="sm-desc-cn-${i}" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400">${f.desc_cn}</textarea></div>
+                                <div><label class="text-xs text-slate-500 mb-1 block">🇰🇷 한국어</label><textarea id="sm-desc-ko-${i}" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400">${escAttr(f.desc_ko)}</textarea></div>
+                                <div><label class="text-xs text-slate-500 mb-1 block">🇺🇸 English</label><textarea id="sm-desc-en-${i}" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400">${escAttr(f.desc_en)}</textarea></div>
+                                <div><label class="text-xs text-slate-500 mb-1 block">🇨🇳 中文</label><textarea id="sm-desc-cn-${i}" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400">${escAttr(f.desc_cn)}</textarea></div>
                             </div>
                         </div>
                     </div>
@@ -652,13 +579,16 @@
         // STEP MASTER 특징 저장
         async function saveStepMasterFeatures() {
             try {
+                if (!stepMasterFeaturesData.length) {
+                    throw new Error('STEP MASTER 특징을 먼저 불러와야 저장할 수 있습니다.');
+                }
                 const features = stepMasterFeaturesData.map((_, i) => ({
-                    title_ko: document.getElementById(`sm-title-ko-${i}`)?.value || '',
-                    title_en: document.getElementById(`sm-title-en-${i}`)?.value || '',
-                    title_cn: document.getElementById(`sm-title-cn-${i}`)?.value || '',
-                    desc_ko:  document.getElementById(`sm-desc-ko-${i}`)?.value  || '',
-                    desc_en:  document.getElementById(`sm-desc-en-${i}`)?.value  || '',
-                    desc_cn:  document.getElementById(`sm-desc-cn-${i}`)?.value  || ''
+                    title_ko: document.getElementById(`sm-title-ko-${i}`).value,
+                    title_en: document.getElementById(`sm-title-en-${i}`).value,
+                    title_cn: document.getElementById(`sm-title-cn-${i}`).value,
+                    desc_ko:  document.getElementById(`sm-desc-ko-${i}`).value,
+                    desc_en:  document.getElementById(`sm-desc-en-${i}`).value,
+                    desc_cn:  document.getElementById(`sm-desc-cn-${i}`).value
                 }));
                 const res = await fetch('api.php?type=stepmaster_features&action=save', {
                     method: 'POST',
@@ -691,12 +621,12 @@
                             <div class="space-y-4">
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">제목 (한국어)</label>
-                                    <input type="text" id="hero-title-ko-${index}" value="${slide.title_ko || ''}"
+                                    <input type="text" id="hero-title-ko-${index}" value="${escAttr(slide.title_ko || '')}"
                                         class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">설명 (한국어)</label>
-                                    <input type="text" id="hero-desc-ko-${index}" value="${slide.description_ko || ''}"
+                                    <input type="text" id="hero-desc-ko-${index}" value="${escAttr(slide.description_ko || '')}"
                                         class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 </div>
                                 <div>
@@ -714,12 +644,12 @@
                             <div class="space-y-4">
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">제목 (영어)</label>
-                                    <input type="text" id="hero-title-en-${index}" value="${slide.title_en || ''}"
+                                    <input type="text" id="hero-title-en-${index}" value="${escAttr(slide.title_en || '')}"
                                         class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">설명 (영어)</label>
-                                    <input type="text" id="hero-desc-en-${index}" value="${slide.description_en || ''}"
+                                    <input type="text" id="hero-desc-en-${index}" value="${escAttr(slide.description_en || '')}"
                                         class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
                                 </div>
                                 <div>
@@ -737,12 +667,12 @@
                             <div class="space-y-4">
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">제목 (중국어)</label>
-                                    <input type="text" id="hero-title-cn-${index}" value="${slide.title_cn || ''}"
+                                    <input type="text" id="hero-title-cn-${index}" value="${escAttr(slide.title_cn || '')}"
                                         class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500">
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">설명 (중국어)</label>
-                                    <input type="text" id="hero-desc-cn-${index}" value="${slide.description_cn || ''}"
+                                    <input type="text" id="hero-desc-cn-${index}" value="${escAttr(slide.description_cn || '')}"
                                         class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500">
                                 </div>
                                 <div>
@@ -808,47 +738,13 @@
             };
 
             let htmlContent = '';
-            let globalIndex = 0;
-
-            // 각 섹션을 순회
             sectionImagesData.forEach((section, sectionIndex) => {
-                try {
-                    // 섹션 렌더링
-                    htmlContent += renderSingleSection(section, globalIndex, sectionLabels);
-                } catch(e) {
-                    console.error('섹션 렌더 오류 ('+section.section_key+'):', e);
-                    htmlContent += `<div class="p-4 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm">섹션 렌더 오류: ${section.section_key}</div>`;
-                }
-                globalIndex++;
-
-
-                // Solution 이미지들 (problem_image 조건 제거 - solution은 별도 처리)
-
-                // tech_vrpe_bg 다음에 avatar, content, saas 이미지들 추가
+                htmlContent += renderSingleSection(section, sectionIndex, sectionLabels);
                 if (section.section_key === 'tech_vrpe_bg') {
-                    // Avatar 이미지들
-                    htmlContent += '<div class="my-8 border-t-4 border-purple-500 pt-6"><h3 class="text-xl font-bold text-purple-600 mb-4"><i class="fa-solid fa-user-astronaut mr-2"></i>실감아바타생성 이미지</h3></div>';
-                    avatarSlidesData.forEach((avatar, avatarIndex) => {
-                        try { htmlContent += renderDynamicItem(avatar, globalIndex, avatarIndex, 'avatar', 'Avatar'); }
-                        catch(e) { console.error('avatar 렌더 오류:', e); }
-                        globalIndex++;
-                    });
-
-                    // Content 이미지들
-                    htmlContent += '<div class="my-8 border-t-4 border-green-500 pt-6"><h3 class="text-xl font-bold text-green-600 mb-4"><i class="fa-solid fa-box-archive mr-2"></i>콘텐츠자산화 이미지</h3></div>';
-                    contentSlidesData.forEach((content, contentIndex) => {
-                        try { htmlContent += renderDynamicItem(content, globalIndex, contentIndex, 'content', 'Content'); }
-                        catch(e) { console.error('content 렌더 오류:', e); }
-                        globalIndex++;
-                    });
-
-                    // SaaS 이미지들
-                    htmlContent += '<div class="my-8 border-t-4 border-blue-500 pt-6"><h3 class="text-xl font-bold text-blue-600 mb-4"><i class="fa-solid fa-cloud mr-2"></i>SaaS&API솔루션 이미지</h3></div>';
-                    saasSlidesData.forEach((saas, saasIndex) => {
-                        try { htmlContent += renderDynamicItem(saas, globalIndex, saasIndex, 'saas', 'SaaS'); }
-                        catch(e) { console.error('saas 렌더 오류:', e); }
-                        globalIndex++;
-                    });
+                    for (const [type, { label, heading, color, icon }] of Object.entries(cmsCardMetadata)) {
+                        htmlContent += `<div class="my-8 border-t-4 border-${color}-500 pt-6"><h3 class="text-xl font-bold text-${color}-600 mb-4"><i class="fa-solid fa-${icon} mr-2"></i>${heading}</h3></div>`;
+                        htmlContent += renderDynamicItem(cmsCardData[type], 0, type, label);
+                    }
                 }
             });
 
@@ -866,27 +762,27 @@
                     <div class="bg-purple-50 p-5 rounded-xl border border-purple-100">
                         <h3 class="text-base font-bold text-purple-700 mb-4"><i class="fa-solid fa-tag mr-2"></i>배지 텍스트</h3>
                         <div class="grid md:grid-cols-3 gap-4">
-                            <div><div class="language-label language-ko">한국어</div><input id="ht-badge-ko" type="text" value="${t.badge_ko||'Motion Tech Innovator'}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></div>
-                            <div><div class="language-label language-en">English</div><input id="ht-badge-en" type="text" value="${t.badge_en||'Motion Tech Innovator'}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></div>
-                            <div><div class="language-label language-cn">중국어</div><input id="ht-badge-cn" type="text" value="${t.badge_cn||'Motion Tech Innovator'}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></div>
+                            <div><div class="language-label language-ko">한국어</div><input id="ht-badge-ko" type="text" value="${escAttr(t.badge_ko||'Motion Tech Innovator')}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></div>
+                            <div><div class="language-label language-en">English</div><input id="ht-badge-en" type="text" value="${escAttr(t.badge_en||'Motion Tech Innovator')}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></div>
+                            <div><div class="language-label language-cn">중국어</div><input id="ht-badge-cn" type="text" value="${escAttr(t.badge_cn||'Motion Tech Innovator')}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></div>
                         </div>
                     </div>
                     <!-- 제목 -->
                     <div class="bg-slate-50 p-5 rounded-xl border border-slate-200">
                         <h3 class="text-base font-bold text-slate-700 mb-4"><i class="fa-solid fa-heading mr-2"></i>메인 제목</h3>
                         <div class="space-y-4">
-                            <div><div class="language-label language-ko">한국어</div><textarea id="ht-title-ko" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">${t.title_ko||''}</textarea></div>
-                            <div><div class="language-label language-en">English</div><textarea id="ht-title-en" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">${t.title_en||''}</textarea></div>
-                            <div><div class="language-label language-cn">중국어</div><textarea id="ht-title-cn" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">${t.title_cn||''}</textarea></div>
+                            <div><div class="language-label language-ko">한국어</div><textarea id="ht-title-ko" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">${escAttr(t.title_ko||'')}</textarea></div>
+                            <div><div class="language-label language-en">English</div><textarea id="ht-title-en" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">${escAttr(t.title_en||'')}</textarea></div>
+                            <div><div class="language-label language-cn">중국어</div><textarea id="ht-title-cn" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">${escAttr(t.title_cn||'')}</textarea></div>
                         </div>
                     </div>
                     <!-- 설명 -->
                     <div class="bg-slate-50 p-5 rounded-xl border border-slate-200">
                         <h3 class="text-base font-bold text-slate-700 mb-4"><i class="fa-solid fa-align-left mr-2"></i>설명 문구</h3>
                         <div class="space-y-4">
-                            <div><div class="language-label language-ko">한국어</div><textarea id="ht-desc-ko" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">${t.description_ko||''}</textarea></div>
-                            <div><div class="language-label language-en">English</div><textarea id="ht-desc-en" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">${t.description_en||''}</textarea></div>
-                            <div><div class="language-label language-cn">중국어</div><textarea id="ht-desc-cn" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">${t.description_cn||''}</textarea></div>
+                            <div><div class="language-label language-ko">한국어</div><textarea id="ht-desc-ko" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">${escAttr(t.description_ko||'')}</textarea></div>
+                            <div><div class="language-label language-en">English</div><textarea id="ht-desc-en" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">${escAttr(t.description_en||'')}</textarea></div>
+                            <div><div class="language-label language-cn">중국어</div><textarea id="ht-desc-cn" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">${escAttr(t.description_cn||'')}</textarea></div>
                         </div>
                     </div>
                     <!-- 통계 카드 4개 -->
@@ -903,11 +799,11 @@
                                             <option value="orange" ${s.stat_color==='orange'?'selected':''}>Orange</option>
                                         </select>
                                     </div>
-                                    <input id="hs-val-${i}" type="text" value="${s.stat_value}" placeholder="2021 / 48+ / 120+" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-bold mb-3">
+                                    <input id="hs-val-${i}" type="text" value="${escAttr(s.stat_value)}" placeholder="2021 / 48+ / 120+" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-bold mb-3">
                                     <div class="space-y-2">
-                                        <div><div class="language-label language-ko">한국어</div><input id="hs-ko-${i}" type="text" value="${s.label_ko}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></div>
-                                        <div><div class="language-label language-en">English</div><input id="hs-en-${i}" type="text" value="${s.label_en}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></div>
-                                        <div><div class="language-label language-cn">중국어</div><input id="hs-cn-${i}" type="text" value="${s.label_cn}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></div>
+                                        <div><div class="language-label language-ko">한국어</div><input id="hs-ko-${i}" type="text" value="${escAttr(s.label_ko)}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></div>
+                                        <div><div class="language-label language-en">English</div><input id="hs-en-${i}" type="text" value="${escAttr(s.label_en)}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></div>
+                                        <div><div class="language-label language-cn">중국어</div><input id="hs-cn-${i}" type="text" value="${escAttr(s.label_cn)}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></div>
                                     </div>
                                 </div>
                             `).join('')}
@@ -961,10 +857,10 @@
 
         function renderSingleSection(section, index, sectionLabels) {
             return `
-                <div class="bg-slate-50 p-6 rounded-xl border border-slate-200" data-section-key="${section.section_key}">
+                <div class="bg-slate-50 p-6 rounded-xl border border-slate-200" data-section-key="${escAttr(section.section_key)}">
                     <h3 class="text-lg font-bold text-slate-800 mb-4">
                         <i class="fa-solid fa-image mr-2 text-blue-600"></i>
-                        ${sectionLabels[section.section_key] || section.section_key}
+                        ${escAttr(sectionLabels[section.section_key] || section.section_key)}
                     </h3>
                     <div class="space-y-6">
                         <!-- Korean Language Section -->
@@ -975,7 +871,7 @@
                             <div class="space-y-4">
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">제목 (한국어)</label>
-                                    <input type="text" id="section-title-ko-${index}" value="${section.title_ko || ''}"
+                                    <input type="text" id="section-title-ko-${index}" value="${escAttr(section.title_ko || '')}"
                                         placeholder="섹션 제목을 입력하세요"
                                         class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 </div>
@@ -983,12 +879,12 @@
                                     <label class="block text-sm font-medium text-slate-700 mb-2">설명 (한국어)</label>
                                     <textarea id="section-desc-ko-${index}" rows="3"
                                         placeholder="섹션 설명을 입력하세요"
-                                        class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">${section.description_ko || ''}</textarea>
+                                        class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">${escAttr(section.description_ko || '')}</textarea>
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">이미지 <span class="text-xs text-blue-400">(드래그 or 클릭)</span></label>
                                     ${dndZone('section-img-ko-'+index, section.image_url_ko||'', 'blue')}
-                                    <p class="text-xs text-slate-500 mt-1">섹션 키: <code class="bg-slate-200 px-1 rounded">${section.section_key}</code></p>
+                                    <p class="text-xs text-slate-500 mt-1">섹션 키: <code class="bg-slate-200 px-1 rounded">${escAttr(section.section_key)}</code></p>
                                 </div>
                             </div>
                         </div>
@@ -1001,7 +897,7 @@
                             <div class="space-y-4">
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">제목 (영어)</label>
-                                    <input type="text" id="section-title-en-${index}" value="${section.title_en || ''}"
+                                    <input type="text" id="section-title-en-${index}" value="${escAttr(section.title_en || '')}"
                                         placeholder="Enter section title"
                                         class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
                                 </div>
@@ -1009,12 +905,12 @@
                                     <label class="block text-sm font-medium text-slate-700 mb-2">설명 (영어)</label>
                                     <textarea id="section-desc-en-${index}" rows="3"
                                         placeholder="Enter section description"
-                                        class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">${section.description_en || ''}</textarea>
+                                        class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">${escAttr(section.description_en || '')}</textarea>
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">Image <span class="text-xs text-green-400">(drag or click)</span></label>
                                     ${dndZone('section-img-en-'+index, section.image_url_en||'', 'green')}
-                                    <p class="text-xs text-slate-500 mt-1">섹션 키: <code class="bg-slate-200 px-1 rounded">${section.section_key}</code></p>
+                                    <p class="text-xs text-slate-500 mt-1">섹션 키: <code class="bg-slate-200 px-1 rounded">${escAttr(section.section_key)}</code></p>
                                 </div>
                             </div>
                         </div>
@@ -1027,7 +923,7 @@
                             <div class="space-y-4">
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">제목 (중국어)</label>
-                                    <input type="text" id="section-title-cn-${index}" value="${section.title_cn || ''}"
+                                    <input type="text" id="section-title-cn-${index}" value="${escAttr(section.title_cn || '')}"
                                         placeholder="输入章节标题"
                                         class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500">
                                 </div>
@@ -1035,18 +931,18 @@
                                     <label class="block text-sm font-medium text-slate-700 mb-2">설명 (중국어)</label>
                                     <textarea id="section-desc-cn-${index}" rows="3"
                                         placeholder="输入章节说明"
-                                        class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500">${section.description_cn || ''}</textarea>
+                                        class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500">${escAttr(section.description_cn || '')}</textarea>
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">图片 <span class="text-xs text-yellow-500">(拖放或点击)</span></label>
                                     ${dndZone('section-img-cn-'+index, section.image_url_cn||'', 'yellow')}
-                                    <p class="text-xs text-slate-500 mt-1">섹션 키: <code class="bg-slate-200 px-1 rounded">${section.section_key}</code></p>
+                                    <p class="text-xs text-slate-500 mt-1">섹션 키: <code class="bg-slate-200 px-1 rounded">${escAttr(section.section_key)}</code></p>
                                 </div>
                             </div>
                         </div>
                     </div>
                     <div class="mt-6 text-center border-t border-slate-200 pt-4">
-                        <button onclick="saveSingleSection('${section.section_key}', ${index})"
+                        <button onclick="saveSingleSection(${index})"
                             class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-lg transition-all shadow-md hover:shadow-lg">
                             <i class="fa-solid fa-save mr-2"></i> 섹션 저장
                         </button>
@@ -1055,8 +951,8 @@
             `;
         }
 
-        // 동적 아이템 렌더링 함수 (Solution, Avatar, Content, SaaS)
-        function renderDynamicItem(item, globalIndex, itemIndex, type, label) {
+        // 동적 아이템 렌더링 함수 (Avatar, Content, SaaS)
+        function renderDynamicItem(item, itemIndex, type, label) {
             const colors = {
                 'solution': { bg: 'orange-50', border: 'orange-200', text: 'orange-600' },
                 'avatar': { bg: 'purple-50', border: 'purple-200', text: 'purple-600' },
@@ -1084,7 +980,7 @@
                             <div class="space-y-4">
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">제목 (한국어)</label>
-                                    <input type="text" id="${type}-title-ko-${itemIndex}" value="${item.title_ko || ''}"
+                                    <input type="text" id="${type}-title-ko-${itemIndex}" value="${escAttr(item.title_ko || '')}"
                                         placeholder="${label} 제목을 입력하세요"
                                         class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 </div>
@@ -1092,7 +988,7 @@
                                     <label class="block text-sm font-medium text-slate-700 mb-2">설명 (한국어)</label>
                                     <textarea id="${type}-desc-ko-${itemIndex}" rows="3"
                                         placeholder="${label} 설명을 입력하세요"
-                                        class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">${item.description_ko || ''}</textarea>
+                                        class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">${escAttr(item.description_ko || '')}</textarea>
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">이미지 <span class="text-xs text-blue-400">(드래그 or 클릭)</span></label>
@@ -1109,7 +1005,7 @@
                             <div class="space-y-4">
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">제목 (영어)</label>
-                                    <input type="text" id="${type}-title-en-${itemIndex}" value="${item.title_en || ''}"
+                                    <input type="text" id="${type}-title-en-${itemIndex}" value="${escAttr(item.title_en || '')}"
                                         placeholder="Enter ${type} title"
                                         class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
                                 </div>
@@ -1117,7 +1013,7 @@
                                     <label class="block text-sm font-medium text-slate-700 mb-2">설명 (영어)</label>
                                     <textarea id="${type}-desc-en-${itemIndex}" rows="3"
                                         placeholder="Enter ${type} description"
-                                        class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">${item.description_en || ''}</textarea>
+                                        class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">${escAttr(item.description_en || '')}</textarea>
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">Image <span class="text-xs text-green-400">(drag or click)</span></label>
@@ -1134,7 +1030,7 @@
                             <div class="space-y-4">
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">제목 (중국어)</label>
-                                    <input type="text" id="${type}-title-cn-${itemIndex}" value="${item.title_cn || ''}"
+                                    <input type="text" id="${type}-title-cn-${itemIndex}" value="${escAttr(item.title_cn || '')}"
                                         placeholder="输入${type}标题"
                                         class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500">
                                 </div>
@@ -1142,7 +1038,7 @@
                                     <label class="block text-sm font-medium text-slate-700 mb-2">설명 (중국어)</label>
                                     <textarea id="${type}-desc-cn-${itemIndex}" rows="3"
                                         placeholder="输入${type}说明"
-                                        class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500">${item.description_cn || ''}</textarea>
+                                        class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500">${escAttr(item.description_cn || '')}</textarea>
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-slate-700 mb-2">图片 <span class="text-xs text-yellow-500">(拖放或点击)</span></label>
@@ -1256,27 +1152,27 @@
                         <div class="space-y-3">
                             <p class="text-xs font-bold text-blue-600 border-b border-blue-100 pb-1">🇰🇷 한국어</p>
                             <div><label class="text-xs text-slate-400 block mb-1">제목</label>
-                                <input type="text" id="solution-title-ko-${i}" value="${slide.title_ko||''}" placeholder="슬라이드 제목" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"></div>
+                                <input type="text" id="solution-title-ko-${i}" value="${escAttr(slide.title_ko||'')}" placeholder="슬라이드 제목" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"></div>
                             <div><label class="text-xs text-slate-400 block mb-1">설명</label>
-                                <textarea id="solution-desc-ko-${i}" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">${slide.description_ko||''}</textarea></div>
+                                <textarea id="solution-desc-ko-${i}" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">${escAttr(slide.description_ko||'')}</textarea></div>
                             <div><label class="text-xs text-slate-400 block mb-1">이미지 <span class="text-blue-400 font-normal text-xs">(드래그 or 클릭)</span></label>
                                 ${dndZone('solution-img-ko-'+i, slide.image_url_ko||'', 'blue')}</div>
                         </div>
                         <div class="space-y-3">
                             <p class="text-xs font-bold text-green-600 border-b border-green-100 pb-1">🇺🇸 English</p>
                             <div><label class="text-xs text-slate-400 block mb-1">Title</label>
-                                <input type="text" id="solution-title-en-${i}" value="${slide.title_en||''}" placeholder="Slide Title" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-400"></div>
+                                <input type="text" id="solution-title-en-${i}" value="${escAttr(slide.title_en||'')}" placeholder="Slide Title" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-400"></div>
                             <div><label class="text-xs text-slate-400 block mb-1">Description</label>
-                                <textarea id="solution-desc-en-${i}" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-400">${slide.description_en||''}</textarea></div>
+                                <textarea id="solution-desc-en-${i}" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-400">${escAttr(slide.description_en||'')}</textarea></div>
                             <div><label class="text-xs text-slate-400 block mb-1">Image <span class="text-green-400 font-normal text-xs">(drag & drop or click)</span></label>
                                 ${dndZone('solution-img-en-'+i, slide.image_url_en||'', 'green')}</div>
                         </div>
                         <div class="space-y-3">
                             <p class="text-xs font-bold text-red-500 border-b border-red-100 pb-1">🇨🇳 中文</p>
                             <div><label class="text-xs text-slate-400 block mb-1">标题</label>
-                                <input type="text" id="solution-title-cn-${i}" value="${slide.title_cn||''}" placeholder="幻灯片标题" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400"></div>
+                                <input type="text" id="solution-title-cn-${i}" value="${escAttr(slide.title_cn||'')}" placeholder="幻灯片标题" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400"></div>
                             <div><label class="text-xs text-slate-400 block mb-1">描述</label>
-                                <textarea id="solution-desc-cn-${i}" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400">${slide.description_cn||''}</textarea></div>
+                                <textarea id="solution-desc-cn-${i}" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400">${escAttr(slide.description_cn||'')}</textarea></div>
                             <div><label class="text-xs text-slate-400 block mb-1">图片 <span class="text-red-400 font-normal text-xs">(拖放或点击)</span></label>
                                 ${dndZone('solution-img-cn-'+i, slide.image_url_cn||'', 'red')}</div>
                         </div>
@@ -1338,246 +1234,90 @@
             }
         }
 
-        // 단일 섹션 저장
-        async function saveSingleSection(sectionKey, index) {
-            try {
-                const section = {
-                    section_key: sectionKey,
-                    title_ko: document.getElementById(`section-title-ko-${index}`).value,
-                    title_en: document.getElementById(`section-title-en-${index}`).value,
-                    title_cn: document.getElementById(`section-title-cn-${index}`).value,
-                    description_ko: document.getElementById(`section-desc-ko-${index}`).value,
-                    description_en: document.getElementById(`section-desc-en-${index}`).value,
-                    description_cn: document.getElementById(`section-desc-cn-${index}`).value,
-                    image_url_ko: document.getElementById(`section-img-ko-${index}`).value,
-                    image_url_en: document.getElementById(`section-img-en-${index}`).value,
-                    image_url_cn: document.getElementById(`section-img-cn-${index}`).value
-                };
-
-                const response = await fetch('api.php?type=sections&action=save', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ sections: [section] })
-                });
-
-                const data = await response.json();
-
-                if (response.ok) {
-                    alert('섹션이 성공적으로 저장되었습니다!');
-                    await loadContent();
-                } else {
-                    throw new Error(data.error || '섹션 저장 실패');
+        function readCmsEditor(type, index) {
+            const fields = {};
+            for (const [input, field] of Object.entries(cmsFields)) {
+                for (const language of cmsLanguages) {
+                    const element = document.getElementById(`${type}-${input}-${language}-${index}`);
+                    if (!element) {
+                        throw new Error('편집 필드를 불러올 수 없습니다. 새로고침 후 다시 시도하세요.');
+                    }
+                    fields[`${field}_${language}`] = element.value;
                 }
+            }
+            return fields;
+        }
+
+        async function submitCmsContent(type, action, payload) {
+            const response = await fetch(`api.php?type=${type}&action=${action}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || '저장 실패');
+            }
+        }
+
+        async function saveSingleSection(index) {
+            try {
+                const section = { section_key: sectionImagesData[index].section_key, ...readCmsEditor('section', index) };
+                await submitCmsContent('sections', 'save', { sections: [section] });
+                alert('섹션이 성공적으로 저장되었습니다!');
+                await loadContent();
             } catch (error) {
-                console.error('저장 오류:', error);
                 alert('저장 중 오류가 발생했습니다: ' + error.message);
             }
         }
 
-        // 동적 아이템 저장 (Solution, Avatar, Content, SaaS)
+        function changedCmsFields(initial, item) {
+            return Object.keys(item).filter(field => item[field] !== (initial[field] || ''));
+        }
+
         async function saveDynamicItem(type, itemIndex) {
             try {
-                const item = {
-                    title_ko: document.getElementById(`${type}-title-ko-${itemIndex}`).value,
-                    title_en: document.getElementById(`${type}-title-en-${itemIndex}`).value,
-                    title_cn: document.getElementById(`${type}-title-cn-${itemIndex}`).value,
-                    description_ko: document.getElementById(`${type}-desc-ko-${itemIndex}`).value,
-                    description_en: document.getElementById(`${type}-desc-en-${itemIndex}`).value,
-                    description_cn: document.getElementById(`${type}-desc-cn-${itemIndex}`).value,
-                    image_url_ko: document.getElementById(`${type}-img-ko-${itemIndex}`).value,
-                    image_url_en: document.getElementById(`${type}-img-en-${itemIndex}`).value,
-                    image_url_cn: document.getElementById(`${type}-img-cn-${itemIndex}`).value
-                };
-
-                const apiType = type === 'solution' ? 'solution' :
-                               type === 'avatar' ? 'avatar' :
-                               type === 'content' ? 'content' : 'saas';
-
-                const response = await fetch(`api.php?type=${apiType}&action=save`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ slides: [item] })
-                });
-
-                const data = await response.json();
-
-                if (response.ok) {
-                    const label = type === 'solution' ? 'Solution' :
-                                 type === 'avatar' ? 'Avatar' :
-                                 type === 'content' ? 'Content' : 'SaaS';
-                    alert(`${label} 이미지가 성공적으로 저장되었습니다!`);
-                    await loadContent();
-                } else {
-                    throw new Error(data.error || '저장 실패');
-                }
+                const initial = cmsCardData[type];
+                const item = readCmsEditor(type, itemIndex);
+                const publish = changedCmsFields(initial, item).filter(field => !field.startsWith('image_url_'));
+                await submitCmsContent(type, 'save_item', { id: initial.id ?? null, item, publish });
+                alert(`${cmsCardMetadata[type].label} 이미지가 성공적으로 저장되었습니다!`);
+                await loadContent();
             } catch (error) {
-                console.error('저장 오류:', error);
                 alert('저장 중 오류가 발생했습니다: ' + error.message);
             }
         }
 
-        // Section Images 저장 - 다국어 필드 포함 (Solution 포함)
         async function saveSectionImages() {
             try {
-                // Section 데이터 수집
                 const sections = sectionImagesData.map((section, index) => ({
                     section_key: section.section_key,
-                    title_ko: document.getElementById(`section-title-ko-${index}`)?.value || '',
-                    title_en: document.getElementById(`section-title-en-${index}`)?.value || '',
-                    title_cn: document.getElementById(`section-title-cn-${index}`)?.value || '',
-                    description_ko: document.getElementById(`section-desc-ko-${index}`)?.value || '',
-                    description_en: document.getElementById(`section-desc-en-${index}`)?.value || '',
-                    description_cn: document.getElementById(`section-desc-cn-${index}`)?.value || '',
-                    image_url_ko: document.getElementById(`section-img-ko-${index}`)?.value || '',
-                    image_url_en: document.getElementById(`section-img-en-${index}`)?.value || '',
-                    image_url_cn: document.getElementById(`section-img-cn-${index}`)?.value || ''
+                    ...readCmsEditor('section', index)
                 }));
+                const solutions = solutionSlidesData.map((_, index) => readCmsEditor('solution', index));
+                const cards = [];
+                for (const [type, { key, label }] of Object.entries(cmsCardMetadata)) {
+                    const initial = cmsCardData[type];
+                    const item = readCmsEditor(type, 0);
+                    const changed = changedCmsFields(initial, item);
+                    if (changed.length === 0) continue;
 
-                // avatar / content / saas 전용 UI 값을 section_images의 해당 항목에도 동기화
-                // (두 UI 간 불일치로 인한 데이터 덮어쓰기 방지)
-                const syncMap = [
-                    { key: 'tech_avatar_bg',  prefix: 'avatar',  idx: 0 },
-                    { key: 'tech_content_bg', prefix: 'content', idx: 0 },
-                    { key: 'tech_saas_bg',    prefix: 'saas',    idx: 0 }
-                ];
-                syncMap.forEach(({ key, prefix, idx }) => {
-                    const secIdx = sections.findIndex(s => s.section_key === key);
-                    if (secIdx === -1) return;
-                    const tKo = document.getElementById(`${prefix}-title-ko-${idx}`);
-                    const tEn = document.getElementById(`${prefix}-title-en-${idx}`);
-                    const tCn = document.getElementById(`${prefix}-title-cn-${idx}`);
-                    const dKo = document.getElementById(`${prefix}-desc-ko-${idx}`);
-                    const dEn = document.getElementById(`${prefix}-desc-en-${idx}`);
-                    const dCn = document.getElementById(`${prefix}-desc-cn-${idx}`);
-                    if (tKo) sections[secIdx].title_ko = tKo.value;
-                    if (tEn) sections[secIdx].title_en = tEn.value;
-                    if (tCn) sections[secIdx].title_cn = tCn.value;
-                    if (dKo) sections[secIdx].description_ko = dKo.value;
-                    if (dEn) sections[secIdx].description_en = dEn.value;
-                    if (dCn) sections[secIdx].description_cn = dCn.value;
-                });
-
-                // Solution 데이터 수집
-                const solutions = solutionSlidesData.map((solution, index) => ({
-                    title_ko: document.getElementById(`solution-title-ko-${index}`).value,
-                    title_en: document.getElementById(`solution-title-en-${index}`).value,
-                    title_cn: document.getElementById(`solution-title-cn-${index}`).value,
-                    description_ko: document.getElementById(`solution-desc-ko-${index}`).value,
-                    description_en: document.getElementById(`solution-desc-en-${index}`).value,
-                    description_cn: document.getElementById(`solution-desc-cn-${index}`).value,
-                    image_url_ko: document.getElementById(`solution-img-ko-${index}`).value,
-                    image_url_en: document.getElementById(`solution-img-en-${index}`).value,
-                    image_url_cn: document.getElementById(`solution-img-cn-${index}`).value
-                }));
-
-                // Avatar 데이터 수집
-                const avatars = avatarSlidesData.map((avatar, index) => ({
-                    title_ko: document.getElementById(`avatar-title-ko-${index}`).value,
-                    title_en: document.getElementById(`avatar-title-en-${index}`).value,
-                    title_cn: document.getElementById(`avatar-title-cn-${index}`).value,
-                    description_ko: document.getElementById(`avatar-desc-ko-${index}`).value,
-                    description_en: document.getElementById(`avatar-desc-en-${index}`).value,
-                    description_cn: document.getElementById(`avatar-desc-cn-${index}`).value,
-                    image_url_ko: document.getElementById(`avatar-img-ko-${index}`).value,
-                    image_url_en: document.getElementById(`avatar-img-en-${index}`).value,
-                    image_url_cn: document.getElementById(`avatar-img-cn-${index}`).value
-                }));
-
-                // Content 데이터 수집
-                const contents = contentSlidesData.map((content, index) => ({
-                    title_ko: document.getElementById(`content-title-ko-${index}`).value,
-                    title_en: document.getElementById(`content-title-en-${index}`).value,
-                    title_cn: document.getElementById(`content-title-cn-${index}`).value,
-                    description_ko: document.getElementById(`content-desc-ko-${index}`).value,
-                    description_en: document.getElementById(`content-desc-en-${index}`).value,
-                    description_cn: document.getElementById(`content-desc-cn-${index}`).value,
-                    image_url_ko: document.getElementById(`content-img-ko-${index}`).value,
-                    image_url_en: document.getElementById(`content-img-en-${index}`).value,
-                    image_url_cn: document.getElementById(`content-img-cn-${index}`).value
-                }));
-
-                // SaaS 데이터 수집
-                const saases = saasSlidesData.map((saas, index) => ({
-                    title_ko: document.getElementById(`saas-title-ko-${index}`).value,
-                    title_en: document.getElementById(`saas-title-en-${index}`).value,
-                    title_cn: document.getElementById(`saas-title-cn-${index}`).value,
-                    description_ko: document.getElementById(`saas-desc-ko-${index}`).value,
-                    description_en: document.getElementById(`saas-desc-en-${index}`).value,
-                    description_cn: document.getElementById(`saas-desc-cn-${index}`).value,
-                    image_url_ko: document.getElementById(`saas-img-ko-${index}`).value,
-                    image_url_en: document.getElementById(`saas-img-en-${index}`).value,
-                    image_url_cn: document.getElementById(`saas-img-cn-${index}`).value
-                }));
-
-                // Section 저장
-                const sectionsResponse = await fetch('api.php?type=sections&action=save', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ sections })
-                });
-
-                const sectionsData = await sectionsResponse.json();
-
-                if (!sectionsResponse.ok) {
-                    throw new Error(sectionsData.error || '섹션 저장 실패');
+                    const sectionIndex = sections.findIndex(section => section.section_key === key);
+                    const section = sections[sectionIndex];
+                    const originalSection = sectionImagesData[sectionIndex];
+                    for (const field of changed.filter(field => !field.startsWith('image_url_'))) {
+                        if (section[field] !== originalSection[field] && section[field] !== item[field]) {
+                            throw new Error(`${label} 카드의 제목 또는 설명이 두 곳에서 다르게 수정되었습니다.`);
+                        }
+                        section[field] = item[field];
+                    }
+                    cards.push({ type, id: initial.id ?? null, item });
                 }
 
-                // Solution 저장
-                const solutionsResponse = await fetch('api.php?type=solution&action=save', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ slides: solutions })
-                });
-
-                const solutionsData = await solutionsResponse.json();
-
-                if (!solutionsResponse.ok) {
-                    throw new Error(solutionsData.error || 'Solution 저장 실패');
-                }
-
-                // Avatar 저장
-                const avatarsResponse = await fetch('api.php?type=avatar&action=save', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ slides: avatars })
-                });
-
-                const avatarsData = await avatarsResponse.json();
-
-                if (!avatarsResponse.ok) {
-                    throw new Error(avatarsData.error || 'Avatar 저장 실패');
-                }
-
-                // Content 저장
-                const contentsResponse = await fetch('api.php?type=content&action=save', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ slides: contents })
-                });
-
-                const contentsData = await contentsResponse.json();
-
-                if (!contentsResponse.ok) {
-                    throw new Error(contentsData.error || 'Content 저장 실패');
-                }
-
-                // SaaS 저장
-                const saasesResponse = await fetch('api.php?type=saas&action=save', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ slides: saases })
-                });
-
-                const saasesData = await saasesResponse.json();
-
-                if (!saasesResponse.ok) {
-                    throw new Error(saasesData.error || 'SaaS 저장 실패');
-                }
-
+                await submitCmsContent('sections', 'save_all', { sections, solutions, cards });
                 alert('모든 섹션 이미지가 성공적으로 저장되었습니다!');
                 await loadContent();
             } catch (error) {
-                console.error('저장 오류:', error);
                 alert('저장 중 오류가 발생했습니다: ' + error.message);
             }
         }

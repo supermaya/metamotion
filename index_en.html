@@ -110,10 +110,10 @@
                             <i class="fa-solid fa-chevron-down text-xs"></i>
                         </button>
                         <div id="lang-dropdown-menu" class="hidden absolute right-0 mt-2 w-32 bg-white rounded-lg shadow-lg border border-slate-200 py-1 z-50">
-                            <a href="index.html" onclick="window.location.href='index.html'; return false;" class="block px-4 py-2 text-sm text-slate-700 hover:bg-blue-50 hover:text-blue-600 transition-colors">
+                            <a href="index.html" class="block px-4 py-2 text-sm text-slate-700 hover:bg-blue-50 hover:text-blue-600 transition-colors">
                                 한국어
                             </a>
-                            <a href="index_cn.html" onclick="window.location.href='index_cn.html'; return false;" class="block px-4 py-2 text-sm text-slate-700 hover:bg-blue-50 hover:text-blue-600 transition-colors">
+                            <a href="index_cn.html" class="block px-4 py-2 text-sm text-slate-700 hover:bg-blue-50 hover:text-blue-600 transition-colors">
                                 中文
                             </a>
                         </div>
@@ -708,6 +708,14 @@
             }
         }
 
+        function setCmsDescription(id, value) {
+            const element = document.getElementById(id);
+            if (element) {
+                element.style.whiteSpace = 'pre-line';
+                element.textContent = value;
+            }
+        }
+
         // ── Hero Text & Stats 독립 로드 함수 (lang=en) ──────────
         async function loadHeroTextAndStats() {
             try {
@@ -723,7 +731,7 @@
                         if (l1) l1.textContent = lines[0] || '';
                         if (l2) l2.textContent = lines[1] || '';
                     }
-                    if (t.description) { const el = document.getElementById('hero-description'); if (el) el.innerHTML = t.description.replace(/\n/g, '<br>'); }
+                    if (t.description) setCmsDescription('hero-description', t.description);
                 }
             } catch(e) { console.warn('hero_text load failed:', e); }
 
@@ -849,9 +857,15 @@
                             if (section.image_url) {
                                 if (meta.img) { const img = document.getElementById(meta.img); if (img) img.src = section.image_url; }
                                 if (meta.bg)  { const card = document.getElementById(meta.bg); if (card) { card.style.backgroundImage = `url(${section.image_url})`; card.style.backgroundSize = 'cover'; card.style.backgroundPosition = 'center'; } }
-                                if (meta.special === 'problem') { const d = document.getElementById('problem-image'); if (d) { d.style.backgroundImage = `url(${section.image_url})`; d.style.backgroundSize = 'cover'; d.style.backgroundPosition = 'center'; d.innerHTML = ''; } }
+                                if (meta.special === 'problem') { const d = document.getElementById('problem-image'); if (d) { d.style.backgroundImage = `url(${section.image_url})`; d.style.backgroundSize = 'cover'; d.style.backgroundPosition = 'center'; d.replaceChildren(); } }
                             }
-                            if (section.title && meta.title) { const titleEl = document.getElementById(meta.title); if (titleEl) titleEl.textContent = section.title; if (meta.desc) { const descEl = document.getElementById(meta.desc); if (descEl) descEl.innerHTML = section.description || ''; } } else if (section.description && meta.desc) { const el = document.getElementById(meta.desc); if (el) el.innerHTML = section.description; }
+                            if (section.title && meta.title) {
+                                const titleEl = document.getElementById(meta.title);
+                                if (titleEl) titleEl.textContent = section.title;
+                            }
+                            if (meta.desc && (section.description || (section.title && meta.title))) {
+                                setCmsDescription(meta.desc, section.description || '');
+                            }
                         });
                         console.log('Section Images loaded');
                     }
@@ -923,118 +937,7 @@
                 console.log('loadContentFromAPI completed, clearing timeout');
                 clearTimeout(maxLoadTimeout);
             });
-
-
-            initSPARouter();
         });
-
-        // SPA Router initialization
-        function initSPARouter() {
-            // Intercept all internal link clicks
-            document.addEventListener('click', function(e) {
-                const link = e.target.closest('a[href]');
-                if (!link) return;
-
-                const href = link.getAttribute('href');
-
-                // Exclude external links and special links
-                if (!href || href.startsWith('http') || href.startsWith('mailto:') ||
-                    href.startsWith('tel:') || href.startsWith('#') ||
-                    href.startsWith('javascript:') || href.includes('admin')) {
-                    return;
-                }
-
-                // Intercept internal page links
-                e.preventDefault();
-                loadPageContent(href);
-            });
-
-            // Handle browser back/forward
-            window.addEventListener('popstate', function(e) {
-                if (e.state && e.state.page) {
-                    loadPageContent(e.state.page, false);
-                }
-            });
-
-            // Handle initial page load
-            const currentPath = window.location.pathname;
-            if (currentPath !== '/' && currentPath !== '/index' && currentPath !== '/index.html' && currentPath !== '/index_en') {
-                loadPageContent(currentPath, false);
-            }
-        }
-
-        // Load page content
-        async function loadPageContent(path, pushState = true) {
-            try {
-                // Normalize path
-                let pagePath = path.replace(/^\//, '').replace(/\.html$/, '');
-                if (!pagePath || pagePath === 'index') {
-                    pagePath = 'index_en';
-                }
-
-                // Determine page filename
-                const filename = `${pagePath}.html`;
-
-                // Load page
-                const response = await fetch(filename);
-                if (!response.ok) {
-                    throw new Error(`Failed to load ${filename}`);
-                }
-
-                const htmlText = await response.text();
-
-                // Parse HTML
-                const parser = new DOMParser();
-                const doc = parser.parseFromString(htmlText, 'text/html');
-
-                // Replace body content only
-                document.body.innerHTML = doc.body.innerHTML;
-
-                // Update title
-                const newTitle = doc.querySelector('title');
-                if (newTitle) {
-                    document.title = newTitle.textContent;
-                }
-
-                // Re-execute scripts - DISABLED to prevent variable redeclaration errors
-                // const scripts = document.body.querySelectorAll('script');
-                // scripts.forEach(oldScript => {
-                //     if (!oldScript.src) { // Only inline scripts
-                //         const newScript = document.createElement('script');
-                //         newScript.textContent = oldScript.textContent;
-                //         oldScript.parentNode.replaceChild(newScript, oldScript);
-                //     }
-                // });
-
-                // Keep URL at root (using History API)
-                if (pushState) {
-                    history.pushState({ page: pagePath }, '', '/');
-                } else {
-                    history.replaceState({ page: pagePath }, '', '/');
-                }
-
-                // Scroll to top
-                window.scrollTo(0, 0);
-
-                // Reinitialize SPA router
-                initSPARouter();
-
-                // Reinitialize language dropdown
-                initLanguageDropdown();
-
-                // If loading main page (index_en), reinitialize main page functionality
-                if (pagePath === 'index_en') {
-                    console.log('=== REINITIALIZING MAIN PAGE ===');
-                    preloadHeroImages();
-                    loadContentFromAPI();
-                }
-
-            } catch (error) {
-                console.error('Page load error:', error);
-                // On error, navigate to actual page
-                window.location.href = path;
-            }
-        }
     </script>
 </body>
 </html>

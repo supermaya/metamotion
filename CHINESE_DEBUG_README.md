@@ -9,7 +9,7 @@ Chinese main page (index_cn.html) displays Korean text instead of Chinese text i
 **Purpose**: Comprehensive browser-based diagnostic dashboard
 
 **How to Use**:
-1. Open in browser: `http://localhost/metamotion/diagnose_chinese.html`
+1. With the database environment configured, run `START_SERVER.bat` from the checkout and open `http://localhost:8000/diagnose_chinese.html`.
 2. Click "Run All Tests" button
 3. Review results
 

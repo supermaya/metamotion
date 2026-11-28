@@ -26,7 +26,7 @@
 |--------|------|--------|
 | **진단도구_실행.bat** | 진단 도구만 바로 실행 | ⭐⭐⭐⭐⭐ |
 | **START_SERVER.bat** | 모든 페이지 링크 표시 | ⭐⭐⭐⭐ |
-| **XAMPP로_복사.bat** | XAMPP 사용자용 | ⭐⭐⭐ |
+| **XAMPP로_복사.bat** | XAMPP에 사이트 실행 파일 복사 | ⭐⭐⭐ |
 
 ### 🔍 진단 도구 (HTML/PHP)
 
@@ -69,9 +69,9 @@
 ### 시나리오 2: "XAMPP를 사용해요"
 
 ```
-1. "XAMPP로_복사.bat" 실행
-2. XAMPP Control Panel에서 Apache, MySQL 시작
-3. http://localhost/metamotion/diagnose_chinese.html 접속
+1. SETUP_GUIDE.md에 따라 XAMPP에서 MySQL과 PHP CLI의 DB 환경을 설정합니다.
+2. 원본 프로젝트에서 "START_SERVER.bat"을 실행합니다.
+3. http://localhost:8000/diagnose_chinese.html 에서 진단합니다.
 ```
 
 ### 시나리오 3: "더 자세한 정보가 필요해요"

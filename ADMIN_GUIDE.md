@@ -1,39 +1,14 @@
 # 관리자 페이지 사용 가이드
 
-## 🎯 처음부터 깔끔하게 시작하기
+## 1단계: 데이터베이스 준비
 
----
-
-## 1단계: 데이터베이스 초기화 ✅
-
-### phpMyAdmin에서 실행:
-
-1. phpMyAdmin 접속
-2. `playelga_metamotion` 데이터베이스 선택
-3. **SQL** 탭 클릭
-4. 다음 쿼리 복사-붙여넣기:
-
-```sql
-TRUNCATE TABLE hero_slides;
-TRUNCATE TABLE solution_slides;
-TRUNCATE TABLE section_images;
-```
-
-5. **실행(Go)** 버튼 클릭
-
-### 또는 파일 사용:
-`reset_all_data.sql` 파일 내용 전체를 복사해서 실행
+신규 설치라면 [설치 가이드](SETUP_GUIDE.md)에 따라 새 DB에 스키마를 설치하고 관리자 계정을 생성하세요. 기존 설치에서는 현재 데이터베이스를 사용합니다.
 
 ---
 
 ## 2단계: 관리자 페이지 접속 🔐
 
-### URL:
-- **한국어**: `https://metamotion.io/admin.html`
-- **영어**: `https://metamotion.io/admin_en.html`
-
-### 로그인:
-기존 관리자 계정으로 로그인하세요.
+설치 주소의 `admin.html`을 열고 관리자 계정으로 로그인하세요. 한 화면에서 한국어, 영어, 중국어 콘텐츠를 편집할 수 있습니다.
 
 ---
 
