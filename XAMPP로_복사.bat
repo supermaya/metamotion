@@ -5,7 +5,7 @@ chcp 65001 >nul
 set "SOURCE=%~dp0."
 set "DEST=C:\xampp\htdocs\metamotion"
 set "APP_FILES=index.html index_en.html index_cn.html info01_kr.html info01_en.html info01_cn.html info02_kr.html info02_en.html info02_cn.html admin.html api.php auth.php upload.php config.php"
-set "ASSET_DIRS=info01_en_files info02_en_files"
+set "ASSET_DIRS=assets info01_en_files info02_en_files"
 
 if not exist "C:\xampp\htdocs\" (
     echo [오류] C:\xampp\htdocs 폴더를 찾을 수 없습니다.

@@ -16,6 +16,7 @@
 
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="assets/hero-media.css">
 
     <style>
         /* Basic font and layout settings */
@@ -145,10 +146,12 @@
 
             <!-- Hero Image -->
             <div class="relative w-full h-[500px] overflow-hidden mb-12 shadow-2xl bg-gradient-to-br from-slate-800 via-blue-900 to-slate-900">
-                <div class="hero-slide absolute inset-0">
-                    <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="VR Learning" class="w-full h-full object-cover" loading="eager">
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/40 to-transparent"></div>
-                    <div class="absolute bottom-12 left-12 text-white text-left">
+                <div class="hero-slide hero-slide--pose absolute inset-0">
+                    <div class="hero-slide__media">
+                        <img src="assets/metamotion-pose-tracking.png" alt="A person performing a floor exercise with tracked body joints" class="w-full h-full object-cover" loading="eager" fetchpriority="high">
+                    </div>
+                    <div class="hero-slide__shade absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/40 to-transparent"></div>
+                    <div class="hero-slide__copy absolute bottom-12 left-12 text-white text-left">
                         <h3 class="text-4xl font-black mb-3">Immersive VR Training</h3>
                         <p class="text-lg opacity-90">Perfect motion learning through immersive 3D lessons</p>
                     </div>
@@ -242,6 +245,35 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <section id="motion-dataset" aria-labelledby="motion-dataset-title" class="bg-white rounded-3xl shadow-xl border border-slate-100 p-5 sm:p-8 md:p-12 overflow-hidden">
+            <header class="text-center mb-8 sm:mb-10">
+                <h2 id="motion-dataset-title" class="text-2xl md:text-3xl font-bold text-slate-800">Motion Dataset</h2>
+                <div class="w-16 h-1.5 bg-orange-500 mx-auto mt-4 rounded-full" aria-hidden="true"></div>
+                <p class="text-base text-slate-600 leading-relaxed mt-6 max-w-3xl mx-auto">
+                    MetaMotion records movement from multiple viewpoints and turns joint trajectories into structured motion sequences. The dataset supports training and evaluating AI pose estimation models and developing digital twins and VR movement lessons.
+                </p>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
+                <figure class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                    <img src="assets/motion-dataset/carry-jacket.webp" alt="A person in a gray blazer carries a box, with tracked body joints shown alongside a multi-camera skeletal model" width="1672" height="941" loading="lazy" decoding="async" class="block w-full h-auto">
+                    <figcaption class="border-t border-slate-200 px-4 py-3 text-sm font-medium text-slate-700">Carrying a box in a blazer</figcaption>
+                </figure>
+                <figure class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                    <img src="assets/motion-dataset/carry-casual.webp" alt="A person in a white sweatshirt and jeans carries a box, with tracked body joints shown alongside a multi-camera skeletal model" width="1672" height="941" loading="lazy" decoding="async" class="block w-full h-auto">
+                    <figcaption class="border-t border-slate-200 px-4 py-3 text-sm font-medium text-slate-700">Carrying a box in casual clothing</figcaption>
+                </figure>
+                <figure class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                    <img src="assets/motion-dataset/carry-fieldwear.webp" alt="A person in a green shirt and camouflage trousers carries a box, with tracked body joints shown alongside a multi-camera skeletal model" width="1672" height="941" loading="lazy" decoding="async" class="block w-full h-auto">
+                    <figcaption class="border-t border-slate-200 px-4 py-3 text-sm font-medium text-slate-700">Carrying a box in field clothing</figcaption>
+                </figure>
+                <figure class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                    <img src="assets/motion-dataset/carry-suit.webp" alt="A person in a navy business suit carries a box, with tracked body joints shown alongside a multi-camera skeletal model" width="1672" height="941" loading="lazy" decoding="async" class="block w-full h-auto">
+                    <figcaption class="border-t border-slate-200 px-4 py-3 text-sm font-medium text-slate-700">Carrying a box in a business suit</figcaption>
+                </figure>
             </div>
         </section>
 
@@ -636,7 +668,14 @@
                         const image = slideElement.querySelector('img');
                         const title = slideElement.querySelector('h3');
                         const description = slideElement.querySelector('p');
-                        if (image && slide.image_url) image.src = slide.image_url;
+                        // Render the supplied pose image for the built-in and previous hero URLs.
+                        const imageUrl = typeof slide.image_url === 'string' ? slide.image_url.trim() : '';
+                        const usesPoseHero = /(?:^|\/)(?:uploads\/4t5wxu4t5wxu4t5w\.jpg|assets\/metamotion-(?:hero\.webp|pose-tracking\.png))(?:[?#]|$)/i.test(imageUrl);
+                        if (image && imageUrl && !usesPoseHero) {
+                            image.src = imageUrl;
+                            image.alt = slide.title || '';
+                            slideElement.classList.remove('hero-slide--pose');
+                        }
                         if (title && slide.title) title.textContent = slide.title;
                         if (description && slide.description) description.textContent = slide.description;
                     }

@@ -16,6 +16,7 @@
 
     <!-- FontAwesome (아이콘 라이브러리) -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="assets/hero-media.css">
 
     <style>
         /* 기본 폰트 및 레이아웃 설정 */
@@ -146,10 +147,12 @@
 
             <!-- Hero Image -->
             <div class="relative w-full h-[500px] overflow-hidden mb-12 shadow-2xl bg-gradient-to-br from-slate-800 via-blue-900 to-slate-900">
-                <div class="hero-slide absolute inset-0">
-                    <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="VR Learning" class="w-full h-full object-cover" loading="eager">
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/40 to-transparent"></div>
-                    <div class="absolute bottom-12 left-12 text-white text-left">
+                <div class="hero-slide hero-slide--pose absolute inset-0">
+                    <div class="hero-slide__media">
+                        <img src="assets/metamotion-pose-tracking.png" alt="운동 자세 위에 관절 추적점이 표시된 AI 동작 분석 화면" class="w-full h-full object-cover" loading="eager" fetchpriority="high">
+                    </div>
+                    <div class="hero-slide__shade absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/40 to-transparent"></div>
+                    <div class="hero-slide__copy absolute bottom-12 left-12 text-white text-left">
                         <h3 class="text-4xl font-black mb-3">실감형 VR 교육</h3>
                         <p class="text-lg opacity-90">몰입형 3D 레슨으로 완벽한 동작 학습</p>
                     </div>
@@ -255,6 +258,35 @@
             </div>
         </section>
 
+
+        <section id="motion-dataset" aria-labelledby="motion-dataset-title" class="bg-white rounded-3xl shadow-xl border border-slate-100 p-5 sm:p-8 md:p-12 overflow-hidden">
+            <div class="mb-8 md:mb-10 text-center">
+                <h2 id="motion-dataset-title" class="text-2xl md:text-3xl font-bold text-slate-900">동작 데이터셋</h2>
+                <div class="w-16 h-1.5 bg-orange-500 mx-auto mt-4 rounded-full" aria-hidden="true"></div>
+                <p class="text-base text-slate-600 mt-6 max-w-3xl mx-auto leading-relaxed">
+                    메타모션의 동작 데이터셋은 사람의 움직임을 여러 각도에서 촬영하고, 주요 관절의 위치 변화를 시간 순서대로 정리한 데이터입니다. AI 자세 추정 모델의 학습과 검증, VR 레슨과 디지털 트윈 제작에 활용할 수 있습니다. 아래 이미지는 같은 물체 운반 동작을 서로 다른 복장으로 표현한 예시입니다.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
+                <figure class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                    <img src="assets/motion-dataset/carry-jacket.webp" alt="회색 재킷을 입고 상자를 든 사람의 관절 표시와 다중 카메라 기반 3D 골격 예시" width="1672" height="941" class="block w-full h-auto" loading="lazy" decoding="async">
+                    <figcaption class="border-t border-slate-200 px-4 py-3 text-sm font-medium text-slate-700">재킷 차림의 물체 운반</figcaption>
+                </figure>
+                <figure class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                    <img src="assets/motion-dataset/carry-casual.webp" alt="흰 상의와 청바지를 입고 상자를 든 사람의 관절 표시와 대응하는 3D 골격 예시" width="1672" height="941" class="block w-full h-auto" loading="lazy" decoding="async">
+                    <figcaption class="border-t border-slate-200 px-4 py-3 text-sm font-medium text-slate-700">일상복 차림의 물체 운반</figcaption>
+                </figure>
+                <figure class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                    <img src="assets/motion-dataset/carry-fieldwear.webp" alt="현장복과 장비를 착용하고 상자를 든 사람의 관절 표시와 대응하는 3D 골격 예시" width="1672" height="941" class="block w-full h-auto" loading="lazy" decoding="async">
+                    <figcaption class="border-t border-slate-200 px-4 py-3 text-sm font-medium text-slate-700">장비 착용 상태의 물체 운반</figcaption>
+                </figure>
+                <figure class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                    <img src="assets/motion-dataset/carry-suit.webp" alt="남색 정장 차림으로 상자를 든 사람의 관절 표시와 대응하는 3D 골격 예시" width="1672" height="941" class="block w-full h-auto" loading="lazy" decoding="async">
+                    <figcaption class="border-t border-slate-200 px-4 py-3 text-sm font-medium text-slate-700">정장 차림의 물체 운반</figcaption>
+                </figure>
+            </div>
+        </section>
 
         <!-- SECTION 3: CORE TECHNOLOGY & ASSETS -->
         <section id="tech" class="bg-white rounded-3xl shadow-xl border border-slate-100 p-8 md:p-12 overflow-hidden relative">
@@ -720,7 +752,14 @@
                         const title = slideElement.querySelector('h3');
                         const description = slideElement.querySelector('p');
 
-                        if (image && slide.image_url) image.src = slide.image_url;
+                        // 기본 및 이전 히어로 주소는 첨부 이미지의 레이아웃을 유지한다.
+                        const imageUrl = typeof slide.image_url === 'string' ? slide.image_url.trim() : '';
+                        const usesBundledImage = /(?:^|\/)(?:uploads\/4t5wxu4t5wxu4t5w\.jpg|assets\/metamotion-(?:hero\.webp|pose-tracking\.png))(?:[?#]|$)/i.test(imageUrl);
+                        if (image && imageUrl && !usesBundledImage) {
+                            image.src = imageUrl;
+                            image.alt = slide.title || '';
+                            slideElement.classList.remove('hero-slide--pose');
+                        }
                         if (title && slide.title) title.textContent = slide.title;
                         if (description && slide.description) description.textContent = slide.description;
                     }

@@ -61,7 +61,7 @@ PHP가 PATH에 없는 XAMPP에서는 예시의 `php`를 `& 'C:\xampp\php\php.exe
 
 웹 루트에는 아래 실행 파일과 정적 리소스만 배치합니다.
 
-- `index.html`, `index_en.html`, `index_cn.html`
+- `index.html`, `index_en.html`, `index_cn.html`과 `assets/`
 - 언어별 약관·개인정보 페이지인 `info01_*.html`, `info02_*.html`과 `info01_en_files/`, `info02_en_files/`
 - `admin.html`, `api.php`, `auth.php`, `upload.php`, `config.php`, `.htaccess`
 
